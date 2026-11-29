@@ -36,6 +36,30 @@ private val CodeBorder = Color(0xFF273449)
 private val CodeBlue = Color(0xFF60A5FA)
 private val CodeGreen = Color(0xFF86EFAC)
 
+
+private fun normalizeMathDelimiters(source: String): String {
+    var text = source
+
+    // Convertit les délimiteurs LaTeX standards en délimiteurs Markwon.
+    text = text.replace("\\[", "\$\$").replace("\\]", "\$\$")
+    text = text.replace("\\(", "\$").replace("\\)", "\$")
+
+    // Convertit les équations entre crochets lorsqu'elles sont clairement mathématiques.
+    text = Regex(
+        """\[\s*((?=[^\]\n]*(?:\\[A-Za-z]+|[=<>^_]))[^\]\n]+?)\s*\]"""
+    ).replace(text) { match ->
+        "\$\$${match.groupValues[1].trim()}\$\$"
+    }
+
+    // Convertit les symboles LaTeX isolés entre parenthèses.
+    text = Regex(
+        """\(\s*(\\(?:rho|nu|psi|hbar|Lambda|nabla|alpha|beta|gamma|pi|theta|mu|sigma|omega))\s*\)"""
+    ).replace(text) { match ->
+        "\$\$${match.groupValues[1]}\$\$"
+    }
+
+    return text
+}
 private data class MarkdownPart(
     val code: Boolean,
     val content: String,
@@ -127,7 +151,7 @@ fun AiMarkdownContent(
                         }
                     },
                     update = { textView ->
-                        markwon.setMarkdown(textView, part.content)
+                        markwon.setMarkdown(textView, normalizeMathDelimiters(part.content))
                     }
                 )
             }
