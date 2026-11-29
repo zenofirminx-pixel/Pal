@@ -88,7 +88,7 @@ fun AiMarkdownContent(
                     Prism4jThemeDarkula.create()
                 )
             )
-            .usePlugin(TablePlugin.create())
+            .usePlugin(TablePlugin.create { })
             .usePlugin(LinkifyPlugin.create())
             .usePlugin(MarkwonInlineParserPlugin.create())
             .usePlugin(
