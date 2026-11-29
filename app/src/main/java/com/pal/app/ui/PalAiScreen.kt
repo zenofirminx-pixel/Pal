@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pal.app.data.AssistantRepository
+import com.pal.app.ui.components.AiMarkdownContent
 import kotlinx.coroutines.launch
 
 private val AiBlue = Color(0xFF087BFF)
@@ -155,11 +156,18 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                         modifier = Modifier.widthIn(max = 310.dp)
                     ) {
 
-                        Text(
-                            message.text,
-                            color = Color.White,
-                            modifier = Modifier.padding(14.dp)
-                        )
+                        if (message.fromUser) {
+                            Text(
+                                message.text,
+                                color = Color.White,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        } else {
+                            AiMarkdownContent(
+                                content = message.text,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
                     }
                 }
             }

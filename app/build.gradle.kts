@@ -11,8 +11,8 @@ android {
         applicationId = "com.pal.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 202600
+        versionName = "1.2026.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -36,5 +36,12 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("io.noties.markwon:core:4.6.2")
+    implementation("io.noties.markwon:syntax-highlight:4.6.2")
+    annotationProcessor("io.noties:prism4j-bundler:2.0.0")
+    implementation("io.noties.markwon:ext-latex:4.6.2")
+    implementation("io.noties.markwon:inline-parser:4.6.2")
+    implementation("io.noties.markwon:ext-tables:4.6.2")
+    implementation("io.noties.markwon:linkify:4.6.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
