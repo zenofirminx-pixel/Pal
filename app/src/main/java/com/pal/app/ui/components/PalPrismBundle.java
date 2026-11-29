@@ -3,7 +3,7 @@ package com.pal.app.ui.components;
 import io.noties.prism4j.annotations.PrismBundle;
 
 @PrismBundle(
-    includes = {
+    include = {
         "clike",
         "c",
         "cpp",
