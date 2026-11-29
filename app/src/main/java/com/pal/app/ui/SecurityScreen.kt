@@ -1,11 +1,15 @@
 package com.pal.app.ui
 
 import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -47,7 +51,33 @@ fun SecurityScreen(onBack: () -> Unit) {
     var manualKey by remember { mutableStateOf("") }
     var recoveryCodes by remember { mutableStateOf<List<String>>(emptyList()) }
 
-    var error by remember { mutableStateOf("") }
+    val recoveryCodesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val json = org.json.JSONObject()
+                    .put("app", "Pal")
+                    .put("type", "2FA recovery codes")
+                    .put("codes", org.json.JSONArray(recoveryCodes))
+                    .toString(2)
+
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
+                    it.write(json)
+                } ?: throw Exception("Impossible d'écrire le fichier.")
+
+                Toast.makeText(context, "Fichier JSON enregistré.", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(
+                    context,
+                    "Erreur d'enregistrement : ${e.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    var error by remember { mutableStateOf("")}
     var message by remember { mutableStateOf("") }
 
     BackHandler(onBack = onBack)
@@ -387,6 +417,45 @@ fun SecurityScreen(onBack: () -> Unit) {
                                     RoundedCornerShape(8.dp)
                                 )
                                 .padding(12.dp)
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            val clipboard = context.getSystemService(
+                                Context.CLIPBOARD_SERVICE
+                            ) as ClipboardManager
+
+                            clipboard.setPrimaryClip(
+                                ClipData.newPlainText(
+                                    "Pal recovery codes",
+                                    recoveryCodes.joinToString("\\n")
+                                )
+                            )
+
+                            Toast.makeText(
+                                context,
+                                "Tous les codes ont été copiés.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SecurityBlue
+                        )
+                    ) {
+                        Text("Copier tous les codes")
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            recoveryCodesLauncher.launch("Pal-recovery-codes.json")
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            "Télécharger les codes en JSON",
+                            color = Color.White
                         )
                     }
                 }

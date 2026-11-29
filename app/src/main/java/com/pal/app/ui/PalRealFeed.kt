@@ -324,8 +324,9 @@ fun PalRealFeedContent() {
                                 .clickable { selectedStoryGroup = group }
                                 .padding(3.dp)
                         ) {
-                            ProfileAvatar(
-                                photoURL = group.author.photoURL,
+                            StoryThumbnail(
+                                photoData = group.stories.firstOrNull()?.photoData,
+                                fallbackPhotoURL = group.author.photoURL,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(CircleShape)
@@ -629,6 +630,197 @@ fun PalRealFeedContent() {
                                 }
                             }
                         }
+                    )
+                }
+            }
+        }
+    }
+
+    selectedStoryGroup?.let { group ->
+        StoryViewer(
+            group = group,
+            onDismiss = { selectedStoryGroup = null }
+        )
+    }
+}
+
+@Composable
+private fun StoryThumbnail(
+    photoData: String?,
+    fallbackPhotoURL: String,
+    modifier: Modifier = Modifier
+) {
+    val bitmap = remember(photoData) {
+        runCatching {
+            val data = photoData?.takeIf { it.isNotBlank() } ?: return@remember null
+            val encoded = data.substringAfter(",", data)
+            val bytes = Base64.decode(encoded, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        }.getOrNull()
+    }
+
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = "Photo de la story",
+            modifier = modifier,
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        ProfileAvatar(
+            photoURL = fallbackPhotoURL,
+            modifier = modifier
+        )
+    }
+}
+
+@Composable
+private fun StoryViewer(
+    group: PalStoryGroup,
+    onDismiss: () -> Unit
+) {
+    var currentIndex by remember(group) { mutableIntStateOf(0) }
+
+    if (group.stories.isEmpty()) {
+        onDismiss()
+        return
+    }
+
+    val story = group.stories[currentIndex]
+    val bitmap = remember(story.photoData) {
+        runCatching {
+            val encoded = story.photoData.substringAfter(",", story.photoData)
+            val bytes = Base64.decode(encoded, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        }.getOrNull()
+    }
+
+    val authorName = listOf(
+        group.author.firstName,
+        group.author.lastName
+    ).filter { it.isNotBlank() }.joinToString(" ")
+        .ifBlank { group.author.username.ifBlank { "Utilisateur Pal" } }
+
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+        ) {
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = "Story de $authorName",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+            } else {
+                Text(
+                    "Impossible de charger cette image.",
+                    color = Color.White,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.Center)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(420.dp)
+                        .clickable {
+                            if (currentIndex > 0) currentIndex--
+                        }
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(420.dp)
+                        .clickable {
+                            if (currentIndex < group.stories.lastIndex) {
+                                currentIndex++
+                            } else {
+                                onDismiss()
+                            }
+                        }
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .background(Color(0x99000000))
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ProfileAvatar(
+                    photoURL = group.author.photoURL,
+                    modifier = Modifier.size(42.dp),
+                    fallbackText = authorName
+                )
+
+                Spacer(Modifier.width(10.dp))
+
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        authorName,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (group.author.username.isNotBlank()) {
+                        Text(
+                            "@${group.author.username}",
+                            color = FeedMuted,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+
+                Text(
+                    "${currentIndex + 1}/${group.stories.size}",
+                    color = Color.White
+                )
+
+                TextButton(onClick = onDismiss) {
+                    Text("✕", color = Color.White)
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                TextButton(
+                    onClick = { if (currentIndex > 0) currentIndex-- },
+                    enabled = currentIndex > 0
+                ) {
+                    Text("Précédente", color = Color.White)
+                }
+
+                TextButton(
+                    onClick = {
+                        if (currentIndex < group.stories.lastIndex) {
+                            currentIndex++
+                        } else {
+                            onDismiss()
+                        }
+                    }
+                ) {
+                    Text(
+                        if (currentIndex < group.stories.lastIndex) "Suivante" else "Fermer",
+                        color = FeedBlue
                     )
                 }
             }
