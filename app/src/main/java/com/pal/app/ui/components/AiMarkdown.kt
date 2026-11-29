@@ -111,7 +111,6 @@ fun AiMarkdownContent(
         parts.forEach { part ->
             if (part.code) {
                 AiCodeBlock(
-                    markwon = markwon,
                     code = part.content,
                     language = part.language
                 )
@@ -138,7 +137,6 @@ fun AiMarkdownContent(
 
 @Composable
 private fun AiCodeBlock(
-    markwon: Markwon,
     code: String,
     language: String
 ) {
@@ -213,7 +211,7 @@ private fun AiCodeBlock(
                     }
                 },
                 update = { textView ->
-                    markwon.setMarkdown(textView, "```$language\n$code\n```")
+                    textView.text = code
                 }
             )
         }
