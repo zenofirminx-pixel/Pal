@@ -39,23 +39,38 @@ private val CodeGreen = Color(0xFF86EFAC)
 
 private fun normalizeMathDelimiters(source: String): String {
     var text = source
+    val protected = mutableListOf<String>()
 
-    // Convertit les délimiteurs LaTeX standards en délimiteurs Markwon.
-    text = text.replace("\\[", "\$\$").replace("\\]", "\$\$")
-    text = text.replace("\\(", "\$").replace("\\)", "\$")
-
-    // Convertit les équations entre crochets lorsqu'elles sont clairement mathématiques.
-    text = Regex(
-        """\[\s*((?=[^\]\n]*(?:\\[A-Za-z]+|[=<>^_]))[^\]\n]+?)\s*\]"""
-    ).replace(text) { match ->
-        "\$\$${match.groupValues[1].trim()}\$\$"
+    // Proteger le code Markdown et les maths deja valides.
+    fun save(value: String): String {
+        val i = protected.size
+        protected.add(value)
+        return "PALSAFEPLACEHOLDER$i"
     }
 
-    // Convertit les symboles LaTeX isolés entre parenthèses.
-    text = Regex(
-        """\(\s*(\\(?:rho|nu|psi|hbar|Lambda|nabla|alpha|beta|gamma|pi|theta|mu|sigma|omega))\s*\)"""
-    ).replace(text) { match ->
-        "\$\$${match.groupValues[1]}\$\$"
+    text = Regex("(?s)```.*?```|`[^`]*`").replace(text) { save(it.value) }
+
+    // Proteger les formules display $$...$$.
+    text = Regex("""(?s)\$\$.*?\$\$""").replace(text) { save(it.value) }
+
+    // \[...\] -> $$...$$
+    text = Regex("""(?s)\\\[(.*?)\\\]""").replace(text) {
+        "\u0024\u0024" + it.groupValues[1] + "\u0024\u0024"
+    }
+
+    // \(...\) -> $...$
+    text = Regex("""(?s)\\\((.*?)\\\)""").replace(text) {
+        "\u0024" + it.groupValues[1] + "\u0024"
+    }
+
+    // Proteger les maths inline existantes pour ne pas les modifier.
+    text = Regex("""(?<!\$)\$(?!\$)([^$\n]+?)\$(?!\$)""").replace(text) {
+        save(it.value)
+    }
+
+    // Restaurer code et formules initialement protegees.
+    protected.forEachIndexed { i, value ->
+        text = text.replace("PALSAFEPLACEHOLDER$i", value)
     }
 
     return text
