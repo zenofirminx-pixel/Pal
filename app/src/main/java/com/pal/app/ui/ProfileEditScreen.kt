@@ -25,7 +25,7 @@ private val ProfileMuted = Color(0xFF8C929D)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileEditScreen(onBack: () -> Unit) {
+fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     var firstName by remember { mutableStateOf("") }
@@ -177,6 +177,17 @@ fun ProfileEditScreen(onBack: () -> Unit) {
                         color = ProfileMuted,
                         style = MaterialTheme.typography.bodySmall
                     )
+                }
+
+                OutlinedButton(
+                    onClick = onCreatePost,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = ProfileBlue
+                    ),
+                    shape = RoundedCornerShape(13.dp)
+                ) {
+                    Text("Créer un post", fontWeight = FontWeight.Bold)
                 }
 
                 if (error.isNotBlank()) {

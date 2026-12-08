@@ -173,13 +173,26 @@ object SocialRepository {
             ApiClient.get("/api/social/messages/$uid")
         }
 
-    suspend fun sendMessage(uid: String, text: String): JSONObject =
+    suspend fun markMessagesRead(uid: String): JSONObject =
         withContext(Dispatchers.IO) {
-            ApiClient.post(
-                "/api/social/messages/$uid",
-                JSONObject().put("text", text)
-            )
+            ApiClient.post("/api/social/messages/$uid/read", JSONObject())
         }
+
+    suspend fun sendMessage(
+        uid: String,
+        text: String,
+        imageData: String? = null,
+        imageMimeType: String? = null
+    ): JSONObject = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("text", text)
+
+        if (!imageData.isNullOrBlank()) {
+            body.put("imageData", imageData)
+            body.put("imageMimeType", imageMimeType ?: "image/webp")
+        }
+
+        ApiClient.post("/api/social/messages/$uid", body)
+    }
 
     suspend fun getNotifications(): JSONObject =
         withContext(Dispatchers.IO) {

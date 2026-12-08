@@ -25,7 +25,10 @@ private val NotificationBlue = Color(0xFF087BFF)
 private val NotificationCard = Color(0xFF0D1015)
 
 @Composable
-fun NotificationsScreen(onOpenProfile: (String) -> Unit = {}) {
+fun NotificationsScreen(
+    onOpenProfile: (String) -> Unit = {},
+    onUnreadChanged: (Boolean, Boolean) -> Unit = { _, _ -> }
+) {
     val scope = rememberCoroutineScope()
     val notifications = remember { mutableStateListOf<JSONObject>() }
     var loading by remember { mutableStateOf(true) }
@@ -58,6 +61,12 @@ fun NotificationsScreen(onOpenProfile: (String) -> Unit = {}) {
         }
 
         loading = false
+
+        val unreadNotifications = notifications.any { !it.optBoolean("read") }
+        val unreadMessages = notifications.any {
+            !it.optBoolean("read") && it.optString("type") == "message"
+        }
+        onUnreadChanged(unreadNotifications, unreadMessages)
     }
 
     LaunchedEffect(Unit) {
@@ -151,6 +160,19 @@ fun NotificationsScreen(onOpenProfile: (String) -> Unit = {}) {
 
                                             if (result.optBoolean("success")) {
                                                 notification.put("read", true)
+
+                                                val unreadNotifications =
+                                                    notifications.any { !it.optBoolean("read") }
+                                                val unreadMessages =
+                                                    notifications.any {
+                                                        !it.optBoolean("read") &&
+                                                        it.optString("type") == "message"
+                                                    }
+
+                                                onUnreadChanged(
+                                                    unreadNotifications,
+                                                    unreadMessages
+                                                )
                                             }
                                         } catch (_: Exception) {
                                             error = "Impossible de mettre à jour cette notification."

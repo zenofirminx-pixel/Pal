@@ -56,12 +56,53 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
     var settingsPage by remember { mutableStateOf<String?>(null) }
     var selectedPublicUserUid by remember { mutableStateOf<String?>(null) }
     var pendingChatUser by remember { mutableStateOf<JSONObject?>(null) }
+    var hasUnreadNotifications by remember { mutableStateOf(false) }
+    var hasUnreadMessages by remember { mutableStateOf(false) }
+    var profilePhotoURL by remember { mutableStateOf<String?>(null) }
+    var createPostReturnPage by remember { mutableStateOf<String?>(null) }
+    var feedRefreshKey by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        runCatching {
+            val result = com.pal.app.data.ProfileRepository.getProfile()
+            profilePhotoURL = result.profile
+                ?.optString("photoURL")
+                ?.takeIf { it.isNotBlank() && it != "null" }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            val response = com.pal.app.data.SocialRepository.getNotifications()
+            if (response.optBoolean("success")) {
+                val array = response.optJSONArray("notifications")
+                var unreadNotifications = false
+                var unreadMessages = false
+
+                if (array != null) {
+                    for (i in 0 until array.length()) {
+                        val item = array.optJSONObject(i) ?: continue
+                        if (!item.optBoolean("read")) {
+                            unreadNotifications = true
+                            if (item.optString("type") == "message") {
+                                unreadMessages = true
+                            }
+                        }
+                    }
+                }
+
+                hasUnreadNotifications = unreadNotifications
+                hasUnreadMessages = unreadMessages
+            }
+        } catch (_: Exception) {
+        }
+    }
 
     Surface(color = PalBlack, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
 
             if (settingsPage == null && selectedPublicUserUid == null) {
-                TopBar(onMenuClick = { settingsPage = "main" })
+                TopBar(profilePhotoURL = profilePhotoURL, onMenuClick = { settingsPage = "main" })
             }
 
             if (settingsPage != null) {
@@ -75,8 +116,19 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                     )
 
                     "profile" -> ProfileEditScreen(
-                        onBack = { settingsPage = "main" }
-                    )
+                    onBack = { settingsPage = "main" },
+                    onCreatePost = {
+                        createPostReturnPage = "profile"
+                        settingsPage = "create_post"
+                    }
+                )
+                "create_post" -> CreatePostScreen(
+                    onBack = { settingsPage = createPostReturnPage },
+                    onPublished = {
+                        feedRefreshKey++
+                        settingsPage = createPostReturnPage
+                    }
+                )
                     "photo" -> AvatarEditScreen(
                         onBack = { settingsPage = "main" }
                     )
@@ -110,7 +162,7 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                             .fillMaxWidth()
                     ) {
                         when (selectedTab) {
-                            0 -> PalRealFeedContent()
+                            0 -> PalRealFeedContent(refreshKey = feedRefreshKey)
 
                             1 -> MessagesScreen(
                                 onOpenPalAi = {
@@ -126,6 +178,10 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                             2 -> NotificationsScreen(
                                 onOpenProfile = { uid ->
                                     selectedPublicUserUid = uid
+                                },
+                                onUnreadChanged = { unreadNotifications, unreadMessages ->
+                                    hasUnreadNotifications = unreadNotifications
+                                    hasUnreadMessages = unreadMessages
                                 }
                             )
 
@@ -143,14 +199,40 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                                 onBack = { selectedTab = previousTab }
                             )
                         }
+
+                        if (selectedTab == 0) {
+                            FloatingActionButton(
+                                onClick = {
+                                    createPostReturnPage = null
+                                    settingsPage = "create_post"
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(end = 18.dp, bottom = 18.dp),
+                                shape = CircleShape,
+                                containerColor = PalBlue,
+                                contentColor = Color.White
+                            ) {
+                                Icon(
+                                    Icons.Default.Add,
+                                    contentDescription = "Créer une publication",
+                                    modifier = Modifier.size(34.dp)
+                                )
+                            }
+                        }
                     }
 
-                    BottomBar(selectedTab) { tab ->
+                    BottomBar(
+                        selected = selectedTab,
+                        hasUnreadNotifications = hasUnreadNotifications,
+                        hasUnreadMessages = hasUnreadMessages
+                    ) { tab ->
                         if (tab == 4) {
                             previousTab = selectedTab
                         }
                         selectedTab = tab
                     }
+
                 }
             }
         }
@@ -186,7 +268,7 @@ private fun SettingsPlaceholderScreen(
 }
 
 @Composable
-private fun TopBar(onMenuClick: () -> Unit) {
+private fun TopBar(profilePhotoURL: String?, onMenuClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -205,14 +287,19 @@ private fun TopBar(onMenuClick: () -> Unit) {
             style = MaterialTheme.typography.headlineMedium
         )
         Spacer(Modifier.weight(1f))
-        Icon(
-            Icons.Default.Menu,
-            contentDescription = "Paramètres",
-            tint = Color.White,
+        Box(
             modifier = Modifier
-                .size(30.dp)
-                .clickable(onClick = onMenuClick)
-        )
+                .size(40.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onMenuClick),
+            contentAlignment = Alignment.Center
+        ) {
+            ProfileAvatar(
+                photoURL = profilePhotoURL,
+                modifier = Modifier.size(36.dp),
+                fallbackText = "P"
+            )
+        }
     }
 }
 
@@ -237,13 +324,18 @@ private fun PalMark(modifier: Modifier) {
 
 
 @Composable
-private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
+private fun BottomBar(
+    selected: Int,
+    hasUnreadNotifications: Boolean,
+    hasUnreadMessages: Boolean,
+    onSelect: (Int) -> Unit
+) {
     val items = listOf(
-        Triple(0, "Accueil", Icons.Default.Home),
-        Triple(1, "Messages", Icons.Default.ChatBubbleOutline),
-        Triple(4, "Pal AI", Icons.Default.AutoAwesome),
-        Triple(2, "Notifications", Icons.Default.NotificationsNone),
-        Triple(3, "Recherche", Icons.Default.Search)
+        Triple(0, "Accueil", 0),
+        Triple(3, "Recherche", 1),
+        Triple(4, "Pal AI", 2),
+        Triple(2, "Notifications", 3),
+        Triple(1, "Messages", 4)
     )
 
     Column(
@@ -251,41 +343,108 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
             .fillMaxWidth()
             .background(PalBlack)
     ) {
-        HorizontalDivider(color = Color(0xFF20242B), thickness = 1.dp)
+        HorizontalDivider(
+            color = Color(0xFF20242B),
+            thickness = 0.7.dp
+        )
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(66.dp),
+                .height(58.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            items.forEach { (index, label, icon) ->
+            items.forEach { (index, label, iconType) ->
                 val active = selected == index
 
-                Column(
+                Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
                         .clickable { onSelect(index) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        icon,
-                        contentDescription = label,
-                        tint = if (active) PalBlue else Color.White,
-                        modifier = Modifier.size(25.dp)
-                    )
+                    Canvas(Modifier.size(27.dp)) {
+                        val c = if (active) PalBlue else Color.White
+                        val s = size.minDimension
+                        val stroke = s * 0.085f
+                        val style = Stroke(width = stroke, cap = StrokeCap.Round)
 
-                    Spacer(Modifier.height(3.dp))
+                        when (iconType) {
+                            0 -> {
+                                val path = androidx.compose.ui.graphics.Path().apply {
+                                    moveTo(s*.12f,s*.46f)
+                                    lineTo(s*.50f,s*.12f)
+                                    lineTo(s*.88f,s*.46f)
+                                    moveTo(s*.22f,s*.40f)
+                                    lineTo(s*.22f,s*.88f)
+                                    lineTo(s*.78f,s*.88f)
+                                    lineTo(s*.78f,s*.40f)
+                                }
+                                drawPath(path,c,style=style)
+                                drawLine(c,Offset(s*.43f,s*.88f),Offset(s*.43f,s*.59f),stroke,StrokeCap.Round)
+                                drawLine(c,Offset(s*.57f,s*.59f),Offset(s*.57f,s*.88f),stroke,StrokeCap.Round)
+                            }
+                            1 -> {
+                                drawCircle(c,s*.29f,Offset(s*.43f,s*.43f),style=style)
+                                drawLine(c,Offset(s*.64f,s*.64f),Offset(s*.90f,s*.90f),stroke,StrokeCap.Round)
+                            }
+                            2 -> {
+                                drawLine(c,Offset(s*.50f,s*.08f),Offset(s*.50f,s*.92f),stroke,StrokeCap.Round)
+                                drawLine(c,Offset(s*.08f,s*.50f),Offset(s*.92f,s*.50f),stroke,StrokeCap.Round)
+                                drawLine(c,Offset(s*.20f,s*.20f),Offset(s*.80f,s*.80f),stroke,StrokeCap.Round)
+                                drawLine(c,Offset(s*.80f,s*.20f),Offset(s*.20f,s*.80f),stroke,StrokeCap.Round)
+                                drawCircle(c,s*.10f,Offset(s*.50f,s*.50f))
+                            }
+                            3 -> {
+                                val path = androidx.compose.ui.graphics.Path().apply {
+                                    moveTo(s*.22f,s*.75f)
+                                    cubicTo(s*.30f,s*.65f,s*.29f,s*.48f,s*.32f,s*.35f)
+                                    cubicTo(s*.38f,s*.08f,s*.62f,s*.08f,s*.68f,s*.35f)
+                                    cubicTo(s*.71f,s*.48f,s*.70f,s*.65f,s*.78f,s*.75f)
+                                }
+                                drawPath(path,c,style=style)
+                                drawLine(c,Offset(s*.22f,s*.75f),Offset(s*.78f,s*.75f),stroke,StrokeCap.Round)
+                                drawArc(c,0f,180f,false,Offset(s*.39f,s*.69f),Size(s*.22f,s*.18f),style=style)
+                            }
+                            4 -> {
+                                val path = androidx.compose.ui.graphics.Path().apply {
+                                    moveTo(s*.15f,s*.20f)
+                                    quadraticTo(s*.15f,s*.12f,s*.25f,s*.12f)
+                                    lineTo(s*.75f,s*.12f)
+                                    quadraticTo(s*.85f,s*.12f,s*.85f,s*.22f)
+                                    lineTo(s*.85f,s*.68f)
+                                    quadraticTo(s*.85f,s*.78f,s*.75f,s*.78f)
+                                    lineTo(s*.39f,s*.78f)
+                                    lineTo(s*.20f,s*.92f)
+                                    lineTo(s*.23f,s*.78f)
+                                    quadraticTo(s*.15f,s*.77f,s*.15f,s*.68f)
+                                    close()
+                                }
+                                drawPath(path,c,style=style)
+                                drawCircle(c,s*.035f,Offset(s*.38f,s*.45f))
+                                drawCircle(c,s*.035f,Offset(s*.50f,s*.45f))
+                                drawCircle(c,s*.035f,Offset(s*.62f,s*.45f))
+                            }
+                        }
 
-                    Text(
-                        label,
-                        color = if (active) PalBlue else Color.White,
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1
-                    )
+                        val showDot = when (index) {
+                            1 -> hasUnreadMessages
+                            2 -> hasUnreadNotifications
+                            else -> false
+                        }
+
+                        if (showDot) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 12.dp, end = 24.dp)
+                                    .size(7.dp)
+                                    .background(PalBlue, CircleShape)
+                            )
+                        }
+                    }
                 }
             }
         }

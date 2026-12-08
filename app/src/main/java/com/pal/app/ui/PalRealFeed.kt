@@ -31,8 +31,6 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,7 +47,7 @@ private val FeedCard = Color(0xFF0D1015)
 private val FeedMuted = Color(0xFF8C929D)
 
 @Composable
-fun PalRealFeedContent() {
+fun PalRealFeedContent(refreshKey: Int = 0) {
     var posts by remember { mutableStateOf<List<PalPost>>(emptyList()) }
     var storyGroups by remember { mutableStateOf<List<PalStoryGroup>>(emptyList()) }
     var selectedStoryGroup by remember { mutableStateOf<PalStoryGroup?>(null) }
@@ -65,68 +63,9 @@ fun PalRealFeedContent() {
 
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    var postText by remember { mutableStateOf("") }
-    var publishing by remember { mutableStateOf(false) }
-    var publishError by remember { mutableStateOf<String?>(null) }
-    var selectedBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var photoBase64 by remember { mutableStateOf<String?>(null) }
-    var selectingPhoto by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     val scope = rememberCoroutineScope()
-    val postFocusRequester = remember { FocusRequester() }
-
-    val photoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            scope.launch {
-                selectingPhoto = true
-                publishError = null
-                try {
-                    val bitmap = withContext(Dispatchers.IO) {
-                        val bounds = BitmapFactory.Options().apply {
-                            inJustDecodeBounds = true
-                        }
-
-                        context.contentResolver.openInputStream(uri)?.use {
-                            BitmapFactory.decodeStream(it, null, bounds)
-                        }
-
-                        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-                            throw Exception("Image illisible.")
-                        }
-
-                        var sampleSize = 1
-                        while (
-                            bounds.outWidth / sampleSize > 1920 ||
-                            bounds.outHeight / sampleSize > 1920
-                        ) {
-                            sampleSize *= 2
-                        }
-
-                        val options = BitmapFactory.Options().apply {
-                            inSampleSize = sampleSize
-                        }
-
-                        context.contentResolver.openInputStream(uri)?.use {
-                            BitmapFactory.decodeStream(it, null, options)
-                        } ?: throw Exception("Impossible de lire cette image.")
-                    }
-                    val encoded = withContext(Dispatchers.Default) {
-                        compressPostPhoto(bitmap)
-                    }
-                    selectedBitmap = bitmap
-                    photoBase64 = encoded
-                } catch (e: Exception) {
-                    publishError = e.message ?: "Impossible de charger cette image."
-                } finally {
-                    selectingPhoto = false
-                }
-            }
-        }
-    }
-
 
     val storyPhotoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -242,7 +181,7 @@ fun PalRealFeedContent() {
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(refreshKey) {
         loadFeed()
         loadStories()
     }
@@ -410,149 +349,6 @@ fun PalRealFeedContent() {
         if (storyError != null && storyBitmap == null) {
             item {
                 Text(storyError!!, color = Color(0xFFFF6B6B))
-            }
-        }
-
-        item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(FeedCard)
-                    .padding(15.dp)
-            ) {
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ProfileAvatar(
-                        photoURL = myPhotoURL,
-                        modifier = Modifier.size(44.dp),
-                        fallbackText = myDisplayName.take(1).uppercase()
-                    )
-
-                    Spacer(Modifier.width(10.dp))
-
-                    OutlinedTextField(
-                        value = postText,
-                        onValueChange = {
-                            if (it.length <= 5000) postText = it
-                            publishError = null
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .focusRequester(postFocusRequester),
-                        placeholder = { Text("Ta pensée du moment ?") },
-                        minLines = 1,
-                        maxLines = 4,
-                        enabled = !publishing
-                    )
-                }
-
-                selectedBitmap?.let { bitmap ->
-                    Spacer(Modifier.height(10.dp))
-                    Image(
-                        bitmap = bitmap.asImageBitmap(),
-                        contentDescription = "Aperçu de la publication",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 240.dp)
-                            .clip(RoundedCornerShape(14.dp)),
-                        contentScale = ContentScale.Fit
-                    )
-                    TextButton(
-                        onClick = {
-                            selectedBitmap = null
-                            photoBase64 = null
-                        },
-                        enabled = !publishing
-                    ) {
-                        Text("Retirer la photo", color = FeedMuted)
-                    }
-                }
-
-                publishError?.let {
-                    Text(it, color = Color(0xFFFF6B6B))
-                }
-
-                Spacer(Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(
-                        onClick = { photoPicker.launch("image/*") },
-                        enabled = !publishing && !selectingPhoto
-                    ) {
-                        Text(
-                            if (selectingPhoto) "Chargement..."
-                            else "Photo",
-                            color = FeedBlue
-                        )
-                    }
-
-                    TextButton(
-                        onClick = { postFocusRequester.requestFocus() },
-                        enabled = !publishing
-                    ) {
-                        Text("Texte", color = FeedBlue)
-                    }
-
-                    Spacer(Modifier.weight(1f))
-
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                publishing = true
-                                publishError = null
-                                try {
-                                    val response = SocialRepository.createPost(
-                                        text = postText.trim(),
-                                        photoData = photoBase64?.let {
-                                            "data:image/webp;base64,$it"
-                                        },
-                                        photoMimeType = photoBase64?.let { "image/webp" }
-                                    )
-
-                                    if (response.optBoolean("success")) {
-                                        postText = ""
-                                        selectedBitmap = null
-                                        photoBase64 = null
-                                        loadFeed()
-                                    } else {
-                                        publishError = response.optString(
-                                            "message",
-                                            "La publication a échoué."
-                                        )
-                                    }
-                                } catch (e: Exception) {
-                                    publishError = e.message
-                                        ?: "Erreur lors de la publication."
-                                } finally {
-                                    publishing = false
-                                }
-                            }
-                        },
-                        enabled = (postText.isNotBlank() || photoBase64 != null) &&
-                            !publishing && !selectingPhoto,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = FeedBlue
-                        )
-                    ) {
-                        if (publishing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                color = Color.White,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Text("Publier")
-                        }
-                    }
-                }
-
             }
         }
 
@@ -878,42 +674,46 @@ private fun RealPostCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(FeedCard)
-            .padding(15.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        val postAgeMillis =
+            (System.currentTimeMillis() - post.createdAt).coerceAtLeast(0L)
+
+        val postTimeLabel = when {
+            post.createdAt <= 0L -> ""
+            postAgeMillis < 60_000L -> "à l’instant"
+            postAgeMillis < 3_600_000L -> "${postAgeMillis / 60_000L} min"
+            postAgeMillis < 86_400_000L -> "${postAgeMillis / 3_600_000L} h"
+            postAgeMillis < 604_800_000L -> "${postAgeMillis / 86_400_000L} j"
+            else -> "${postAgeMillis / 604_800_000L} sem"
+        }
+
+        Row(verticalAlignment = Alignment.Top) {
             ProfileAvatar(
                 photoURL = post.author.photoURL,
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(42.dp),
                 fallbackText = authorName
             )
 
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(10.dp))
 
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         authorName,
                         color = Color.White,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
                     )
 
-                    if (post.author.verified) {
-                        Spacer(Modifier.width(5.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clip(CircleShape)
-                                .background(FeedBlue),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "✓",
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
+                    Spacer(Modifier.weight(1f))
+
+                    if (postTimeLabel.isNotBlank()) {
+                        Text(
+                            postTimeLabel,
+                            color = FeedMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
 
@@ -994,6 +794,9 @@ private fun RealPostCard(
                 )
             }
         }
+
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider(color = Color(0xFF252B35))
     }
 
     if (showComments) {
