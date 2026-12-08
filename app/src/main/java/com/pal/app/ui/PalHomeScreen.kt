@@ -365,6 +365,12 @@ private fun BottomBar(
                         .clickable { onSelect(index) },
                     contentAlignment = Alignment.Center
                 ) {
+                    val showDot = when (index) {
+                        1 -> hasUnreadMessages
+                        2 -> hasUnreadNotifications
+                        else -> false
+                    }
+
                     Canvas(Modifier.size(27.dp)) {
                         val c = if (active) PalBlue else Color.White
                         val s = size.minDimension
@@ -429,21 +435,15 @@ private fun BottomBar(
                             }
                         }
 
-                        val showDot = when (index) {
-                            1 -> hasUnreadMessages
-                            2 -> hasUnreadNotifications
-                            else -> false
-                        }
-
-                        if (showDot) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 12.dp, end = 24.dp)
-                                    .size(7.dp)
-                                    .background(PalBlue, CircleShape)
-                            )
-                        }
+                    }
+                    if (showDot) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 12.dp, end = 24.dp)
+                                .size(7.dp)
+                                .background(PalBlue, CircleShape)
+                        )
                     }
                 }
             }
