@@ -38,6 +38,17 @@ import com.pal.app.data.SocialRepository
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
+private fun decodeMessageImage(dataUrl: String): Bitmap? {
+    return try {
+        val encoded = dataUrl.substringAfter("base64,", "")
+        if (encoded.isBlank()) return null
+        val bytes = Base64.decode(encoded, Base64.DEFAULT)
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    } catch (_: Exception) {
+        null
+    }
+}
+
 private val MsgBlue = Color(0xFF087BFF)
 private val MsgCard = Color(0xFF0D1015)
 private val MsgMuted = Color(0xFF8C929D)
@@ -411,24 +422,46 @@ private fun ConversationScreen(
                         horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start
                     ) {
                         Column(
-                            horizontalAlignment = if (mine) Alignment.End else Alignment.Start
+                            horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(
-                                message.optString("text"),
-                                color = Color.White,
-                                modifier = Modifier
-                                    .widthIn(max = 290.dp)
-                                    .clip(
-                                        RoundedCornerShape(
-                                            topStart = 17.dp,
-                                            topEnd = 17.dp,
-                                            bottomStart = if (mine) 17.dp else 4.dp,
-                                            bottomEnd = if (mine) 4.dp else 17.dp
+                            val imageData = message.optString("imageData")
+                                .takeIf { it.startsWith("data:image/") }
+                            val imageBitmap = remember(imageData) {
+                                imageData?.let { decodeMessageImage(it) }
+                            }
+
+                            imageBitmap?.let { bitmap ->
+                                Image(
+                                    bitmap = bitmap.asImageBitmap(),
+                                    contentDescription = "Photo envoyée",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .widthIn(max = 290.dp)
+                                        .heightIn(max = 320.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                )
+                            }
+
+                            if (message.optString("text").isNotBlank()) {
+                                Text(
+                                    message.optString("text"),
+                                    color = Color.White,
+                                    modifier = Modifier
+                                        .widthIn(max = 290.dp)
+                                        .clip(
+                                            RoundedCornerShape(
+                                                topStart = 17.dp,
+                                                topEnd = 17.dp,
+                                                bottomStart = if (mine) 17.dp else 4.dp,
+                                                bottomEnd = if (mine) 4.dp else 17.dp
+                                            )
                                         )
-                                    )
-                                    .background(if (mine) MsgBlue else MsgCard)
-                                    .padding(13.dp)
-                            )
+                                        .background(if (mine) MsgBlue else MsgCard)
+                                        .padding(13.dp)
+                                )
+                            }
+
                             if (mine) {
                                 val isRead = message.has("readAt") && !message.isNull("readAt")
                                 Text(
