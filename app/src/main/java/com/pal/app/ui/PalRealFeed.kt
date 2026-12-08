@@ -201,55 +201,6 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(horizontal = 2.dp)
             ) {
-                item {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(82.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(76.dp)
-                                .clip(CircleShape)
-                                .background(FeedCard)
-                                .clickable {
-                                    if (!selectingStoryPhoto && !creatingStory) {
-                                        storyPhotoPicker.launch("image/*")
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ProfileAvatar(
-                                photoURL = myPhotoURL,
-                                modifier = Modifier
-                                    .size(68.dp)
-                                    .clip(CircleShape)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .size(29.dp)
-                                    .clip(CircleShape)
-                                    .background(FeedBlue),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    "+",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "Ajouter une story",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 2
-                        )
-                    }
-                }
-
                 items(storyGroups) { group ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,

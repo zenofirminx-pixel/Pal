@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +33,8 @@ fun LoginScreen(onAuthenticated: () -> Unit) {
     var password by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var verificationPassword by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
+    var showVerificationPassword by remember { mutableStateOf(false) }
 
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
@@ -82,7 +87,24 @@ fun LoginScreen(onAuthenticated: () -> Unit) {
                 value = verificationPassword,
                 onValueChange = { verificationPassword = it },
                 label = { Text("Confirme ton mot de passe") },
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (showVerificationPassword) {
+                    androidx.compose.ui.text.input.VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                trailingIcon = {
+                    IconButton(onClick = {
+                        showVerificationPassword = !showVerificationPassword
+                    }) {
+                        Icon(
+                            imageVector = if (showVerificationPassword) Icons.Filled.VisibilityOff
+                            else Icons.Filled.Visibility,
+                            contentDescription = if (showVerificationPassword) "Masquer le mot de passe"
+                            else "Afficher le mot de passe",
+                            tint = PalBlue
+                        )
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -160,7 +182,24 @@ fun LoginScreen(onAuthenticated: () -> Unit) {
                     value = password,
                     onValueChange = { password = it },
                     label = { Text("Mot de passe") },
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation = if (showPassword) {
+                        androidx.compose.ui.text.input.VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            showPassword = !showPassword
+                        }) {
+                            Icon(
+                                imageVector = if (showPassword) Icons.Filled.VisibilityOff
+                                else Icons.Filled.Visibility,
+                                contentDescription = if (showPassword) "Masquer le mot de passe"
+                                else "Afficher le mot de passe",
+                                tint = PalBlue
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
