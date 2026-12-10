@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,10 +49,15 @@ private val LanguageMuted = Color(0xFF8C929D)
 fun LanguageSettingsScreen(
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
+    val languagePrefs = remember {
+        context.getSharedPreferences("pal_language_settings", android.content.Context.MODE_PRIVATE)
+    }
     var selectedTag by remember {
         mutableStateOf(
-            AppCompatDelegate.getApplicationLocales()
-                .get(0)?.language ?: "en"
+            languagePrefs.getString("language_tag", null)
+                ?: AppCompatDelegate.getApplicationLocales().get(0)?.language
+                ?: "en"
         )
     }
 
@@ -105,6 +111,7 @@ fun LanguageSettingsScreen(
                         .fillMaxWidth()
                         .clickable {
                             selectedTag = language.tag
+                            languagePrefs.edit().putString("language_tag", language.tag).apply()
                             AppCompatDelegate.setApplicationLocales(
                                 LocaleListCompat.forLanguageTags(language.tag)
                             )

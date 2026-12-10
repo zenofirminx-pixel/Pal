@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -26,13 +26,24 @@ import com.pal.app.ui.LoginInformationScreen
 import com.pal.app.ui.PalHomeScreen
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         SessionManager.initialize(applicationContext)
 
-        if (AppCompatDelegate.getApplicationLocales().isEmpty) {
+        val languagePrefs = getSharedPreferences("pal_language_settings", MODE_PRIVATE)
+        val savedLanguage = languagePrefs.getString("language_tag", null)
+        val currentLanguage = AppCompatDelegate.getApplicationLocales().get(0)?.language
+
+        if (!savedLanguage.isNullOrBlank()) {
+            if (savedLanguage != currentLanguage) {
+                AppCompatDelegate.setApplicationLocales(
+                    LocaleListCompat.forLanguageTags(savedLanguage)
+                )
+            }
+        } else if (AppCompatDelegate.getApplicationLocales().isEmpty) {
+            languagePrefs.edit().putString("language_tag", "en").apply()
             AppCompatDelegate.setApplicationLocales(
                 LocaleListCompat.forLanguageTags("en")
             )
