@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pal</string>
+    <string name="pal_messenger">Pal Messenger</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_message">Messages</string>
+    <string name="nav_notifications">Notifications</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_settings">Settings</string>
+    <string name="action_like">Like</string>
+    <string name="action_comment">Comment</string>
+    <string name="action_share">Share</string>
+    <string name="settings_title">Configurações</string>
+    <string name="profile_section">PERFIL</string>
+    <string name="profile_photo">Foto de perfil</string>
+    <string name="edit_photo">Alterar sua foto</string>
+    <string name="edit_profile">Editar perfil</string>
+    <string name="personal_info">Suas informações pessoais</string>
+    <string name="security_section">SEGURANÇA</string>
+    <string name="two_factor">Autenticação de dois fatores</string>
+    <string name="account_security">Gerenciar a proteção da sua conta</string>
+    <string name="language_section">IDIOMA</string>
+    <string name="language_title">Idioma</string>
+    <string name="choose_language">Escolha o idioma do aplicativo</string>
+    <string name="logout">Sair</string>
+    <string name="back">Voltar</string>
+    <string name="choose_your_language">ESCOLHA SEU IDIOMA</string>
+</resources>

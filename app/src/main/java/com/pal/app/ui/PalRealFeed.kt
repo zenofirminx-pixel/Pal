@@ -1,5 +1,7 @@
 package com.pal.app.ui
 
+import androidx.appcompat.app.AppCompatDelegate
+
 import com.pal.app.data.models.PalStoryGroup
 import com.pal.app.data.ProfileRepository
 import androidx.compose.foundation.lazy.LazyRow
@@ -589,6 +591,20 @@ private fun RealPostCard(
     var displayedCommentsCount by remember { mutableIntStateOf(post.commentsCount) }
     val commentScope = rememberCoroutineScope()
 
+    var translatedText by remember(post.id, post.text) {
+        mutableStateOf<String?>(null)
+    }
+    var showTranslation by remember(post.id, post.text) {
+        mutableStateOf(false)
+    }
+    var translationLoading by remember(post.id, post.text) {
+        mutableStateOf(false)
+    }
+    var translationError by remember(post.id, post.text) {
+        mutableStateOf<String?>(null)
+    }
+    val translationScope = rememberCoroutineScope()
+
     suspend fun loadComments() {
         commentsLoading = true
         commentsError = null
@@ -680,15 +696,98 @@ private fun RealPostCard(
 
         if (post.text.isNotBlank()) {
             Text(
-                text = post.text,
+                text = if (showTranslation) translatedText ?: post.text else post.text,
                 color = Color.White,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(
                     start = 4.dp,
                     top = 15.dp,
-                    bottom = 13.dp
+                    bottom = 8.dp
                 )
             )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    enabled = !translationLoading,
+                    onClick = {
+                        if (translatedText != null) {
+                            showTranslation = !showTranslation
+                            translationError = null
+                        } else {
+                            translationScope.launch {
+                                translationLoading = true
+                                translationError = null
+                                try {
+                                    val targetLanguage =
+                                        AppCompatDelegate.getApplicationLocales()
+                                            .get(0)?.language ?: "en"
+
+                                    val response = SocialRepository.translatePost(
+                                        text = post.text,
+                                        targetLanguage = targetLanguage
+                                    )
+
+                                    val data = response.optJSONObject("data")
+                                        ?: response.optJSONObject("result")
+                                        ?: response
+
+                                    val resultText = data.optString("translatedText")
+
+                                    if (response.optBoolean("success") &&
+                                        resultText.isNotBlank()
+                                    ) {
+                                        translatedText = resultText
+                                        showTranslation = true
+                                    } else {
+                                        translationError = response.optString(
+                                            "message",
+                                            "Impossible de traduire cette publication."
+                                        )
+                                    }
+                                } catch (e: Exception) {
+                                    translationError = e.message
+                                        ?: "Erreur de connexion pendant la traduction."
+                                } finally {
+                                    translationLoading = false
+                                }
+                            }
+                        }
+                    },
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = when {
+                            translationLoading -> "Traduction..."
+                            showTranslation -> "Voir l’original"
+                            translatedText != null -> "Voir la traduction"
+                            else -> "Traduire"
+                        },
+                        color = FeedBlue,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+
+                if (translationLoading) {
+                    Spacer(Modifier.width(8.dp))
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(15.dp),
+                        color = FeedBlue,
+                        strokeWidth = 2.dp
+                    )
+                }
+            }
+
+            translationError?.let { message ->
+                Text(
+                    text = message,
+                    color = FeedMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                )
+            }
         }
 
         post.photoData?.takeIf { it.isNotBlank() }?.let { photo ->

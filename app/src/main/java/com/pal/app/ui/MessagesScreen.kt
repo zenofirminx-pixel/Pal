@@ -18,12 +18,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
@@ -57,7 +59,8 @@ private val MsgMuted = Color(0xFF8C929D)
 fun MessagesScreen(
     onOpenPalAi: () -> Unit = {},
     initialUser: JSONObject? = null,
-    onInitialUserOpened: () -> Unit = {}
+    onInitialUserOpened: () -> Unit = {},
+    onConversationStateChanged: (Boolean) -> Unit = {}
 ) {
     var conversations by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -101,6 +104,10 @@ fun MessagesScreen(
     }
 
     val current = selectedUser
+
+    LaunchedEffect(current) {
+        onConversationStateChanged(current != null)
+    }
 
     if (current != null) {
         ConversationScreen(
@@ -226,19 +233,12 @@ fun MessagesScreen(
                                 .padding(15.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                Modifier
-                                    .size(50.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF174F9C)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    name.take(1).uppercase(),
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                            ProfileAvatar(
+                                photoURL = user.optString("photoURL")
+                                    .takeIf { it.isNotBlank() },
+                                modifier = Modifier.size(50.dp),
+                                fallbackText = name
+                            )
 
                             Spacer(Modifier.width(13.dp))
 
@@ -368,32 +368,45 @@ private fun ConversationScreen(
         loading = false
     }
 
+    val chatListState = rememberLazyListState()
+
     LaunchedEffect(uid) {
         loadMessages()
+    }
+
+    LaunchedEffect(messages.size, loading) {
+        if (!loading && messages.isNotEmpty()) {
+            chatListState.scrollToItem(messages.size - 1)
+        }
     }
 
     Column(
         Modifier.fillMaxSize().background(Color.Black)
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
                 Icon(Icons.Default.ArrowBack, "Retour", tint = Color.White)
             }
+
+            ProfileAvatar(
+                photoURL = user.optString("photoURL").takeIf {
+                    it.isNotBlank() && it != "null"
+                },
+                modifier = Modifier.size(42.dp),
+                fallbackText = name.firstOrNull()?.toString() ?: "P"
+            )
+
+            Spacer(Modifier.width(12.dp))
+
             Text(
                 name,
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleLarge
             )
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = {
-                scope.launch { loadMessages() }
-            }) {
-                Icon(Icons.Default.Refresh, "Actualiser", tint = MsgBlue)
-            }
         }
 
         if (loading) {
@@ -402,7 +415,8 @@ private fun ConversationScreen(
             }
         } else {
             LazyColumn(
-                Modifier.weight(1f).fillMaxWidth(),
+                state = chatListState,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(14.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
@@ -509,11 +523,15 @@ private fun ConversationScreen(
             Modifier.fillMaxWidth().padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(
+            IconButton(
                 enabled = !sending && !selectingImage,
                 onClick = { imagePicker.launch("image/*") }
             ) {
-                Text(if (selectingImage) "..." else "Photo", color = MsgBlue)
+                Icon(
+                    Icons.Default.CameraAlt,
+                    contentDescription = "Envoyer une photo",
+                    tint = MsgBlue
+                )
             }
 
             BasicTextField(

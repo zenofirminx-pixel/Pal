@@ -56,6 +56,7 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
     var settingsPage by remember { mutableStateOf<String?>(null) }
     var selectedPublicUserUid by remember { mutableStateOf<String?>(null) }
     var pendingChatUser by remember { mutableStateOf<JSONObject?>(null) }
+    var isUserConversationOpen by remember { mutableStateOf(false) }
     var hasUnreadNotifications by remember { mutableStateOf(false) }
     var hasUnreadMessages by remember { mutableStateOf(false) }
     var profilePhotoURL by remember { mutableStateOf<String?>(null) }
@@ -101,7 +102,9 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
     Surface(color = PalBlack, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
 
-            if (settingsPage == null && selectedPublicUserUid == null) {
+            if (settingsPage == null && selectedPublicUserUid == null &&
+                !isUserConversationOpen && selectedTab != 4
+            ) {
                 TopBar(profilePhotoURL = profilePhotoURL, onMenuClick = { settingsPage = "main" })
             }
 
@@ -112,6 +115,7 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                         onEditPhoto = { settingsPage = "photo" },
                         onEditProfile = { settingsPage = "profile" },
                         onSecurity = { settingsPage = "security" },
+                        onLanguage = { settingsPage = "language" },
                         onLogout = onLogout
                     )
 
@@ -133,6 +137,9 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                         onBack = { settingsPage = "main" }
                     )
                     "security" -> SecurityScreen(
+                        onBack = { settingsPage = "main" }
+                    )
+                    "language" -> LanguageSettingsScreen(
                         onBack = { settingsPage = "main" }
                     )
                     else -> SettingsPlaceholderScreen(
@@ -172,7 +179,8 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                                 initialUser = pendingChatUser,
                                 onInitialUserOpened = {
                                     pendingChatUser = null
-                                }
+                                },
+                                onConversationStateChanged = { isUserConversationOpen = it }
                             )
 
                             2 -> NotificationsScreen(
@@ -222,6 +230,7 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                         }
                     }
 
+                    if (!isUserConversationOpen && selectedTab != 4) {
                     BottomBar(
                         selected = selectedTab,
                         hasUnreadNotifications = hasUnreadNotifications,
@@ -231,6 +240,7 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                             previousTab = selectedTab
                         }
                         selectedTab = tab
+                    }
                     }
 
                 }

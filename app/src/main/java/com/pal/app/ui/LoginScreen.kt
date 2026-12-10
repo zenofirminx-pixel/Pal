@@ -20,7 +20,10 @@ import kotlinx.coroutines.launch
 private val PalBlue = Color(0xFF087BFF)
 
 @Composable
-fun LoginScreen(onAuthenticated: () -> Unit) {
+fun LoginScreen(
+    onAuthenticated: () -> Unit,
+    onLearnMore: () -> Unit
+) {
     var registering by remember { mutableStateOf(false) }
     var twoFactor by remember { mutableStateOf(false) }
     var accountVerification by remember { mutableStateOf(false) }
@@ -373,11 +376,15 @@ fun LoginScreen(onAuthenticated: () -> Unit) {
         Spacer(Modifier.height(24.dp))
 
         if (!accountVerification && !twoFactor) {
-            Text(
-                "Learn more for login",
-                color = Color.Gray,
-                style = MaterialTheme.typography.labelSmall
-            )
+            TextButton(
+                onClick = onLearnMore
+            ) {
+                Text(
+                    "Learn more for login",
+                    color = PalBlue,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
         }
     }
 }

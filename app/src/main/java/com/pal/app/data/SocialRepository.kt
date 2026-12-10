@@ -146,6 +146,17 @@ object SocialRepository {
             ApiClient.get("/api/social/posts/$postId/comments")
         }
 
+    suspend fun translatePost(
+        text: String,
+        targetLanguage: String
+    ): JSONObject = withContext(Dispatchers.IO) {
+        val body = JSONObject()
+            .put("text", text)
+            .put("targetLanguage", targetLanguage)
+
+        ApiClient.post("/api/translation/translate", body)
+    }
+
     suspend fun addComment(
         postId: String,
         text: String

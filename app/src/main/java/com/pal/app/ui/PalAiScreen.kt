@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -127,8 +128,20 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
 
         HorizontalDivider(color = AiCard)
 
+        val aiListState = rememberLazyListState()
+        val aiLastItemIndex = messages.size - 1 +
+            (if (loadingHistory) 1 else 0) +
+            (if (sending) 1 else 0)
+
+        LaunchedEffect(messages.size, loadingHistory, sending) {
+            if (aiLastItemIndex >= 0) {
+                aiListState.scrollToItem(aiLastItemIndex)
+            }
+        }
+
         LazyColumn(
-            Modifier
+            state = aiListState,
+            modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
             contentPadding = PaddingValues(15.dp),

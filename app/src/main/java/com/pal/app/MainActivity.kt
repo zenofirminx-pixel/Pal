@@ -1,6 +1,8 @@
 package com.pal.app
 
 import android.os.Bundle
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,6 +22,7 @@ import com.pal.app.R
 import com.pal.app.data.AuthRepository
 import com.pal.app.network.SessionManager
 import com.pal.app.ui.LoginScreen
+import com.pal.app.ui.LoginInformationScreen
 import com.pal.app.ui.PalHomeScreen
 import kotlinx.coroutines.launch
 
@@ -28,6 +31,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         SessionManager.initialize(applicationContext)
+
+        if (AppCompatDelegate.getApplicationLocales().isEmpty) {
+            AppCompatDelegate.setApplicationLocales(
+                LocaleListCompat.forLanguageTags("en")
+            )
+        }
 
         setContent {
             PalTheme {
@@ -41,6 +50,7 @@ class MainActivity : ComponentActivity() {
 private fun PalApp() {
     var checkingSession by remember { mutableStateOf(true) }
     var authenticated by remember { mutableStateOf(false) }
+    var showLoginInfo by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -101,10 +111,19 @@ private fun PalApp() {
             )
         }
 
+        !authenticated && showLoginInfo -> {
+            LoginInformationScreen(
+                onBack = { showLoginInfo = false }
+            )
+        }
+
         else -> {
             LoginScreen(
                 onAuthenticated = {
                     authenticated = true
+                },
+                onLearnMore = {
+                    showLoginInfo = true
                 }
             )
         }

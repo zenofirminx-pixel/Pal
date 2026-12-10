@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pal</string>
+    <string name="pal_messenger">Pal Messenger</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_message">Messages</string>
+    <string name="nav_notifications">Notifications</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_settings">Settings</string>
+    <string name="action_like">Like</string>
+    <string name="action_comment">Comment</string>
+    <string name="action_share">Share</string>
+    <string name="settings_title">設定</string>
+    <string name="profile_section">プロフィール</string>
+    <string name="profile_photo">プロフィール写真</string>
+    <string name="edit_photo">写真を変更</string>
+    <string name="edit_profile">プロフィールを編集</string>
+    <string name="personal_info">個人情報</string>
+    <string name="security_section">セキュリティ</string>
+    <string name="two_factor">二要素認証</string>
+    <string name="account_security">アカウントの保護を管理</string>
+    <string name="language_section">言語</string>
+    <string name="language_title">言語</string>
+    <string name="choose_language">アプリの言語を選択</string>
+    <string name="logout">ログアウト</string>
+    <string name="back">戻る</string>
+    <string name="choose_your_language">言語を選択してください</string>
+</resources>

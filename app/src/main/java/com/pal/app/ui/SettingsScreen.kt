@@ -1,5 +1,7 @@
 package com.pal.app.ui
 
+import com.pal.app.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -9,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Logout
@@ -21,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +42,7 @@ fun SettingsScreen(
     onEditPhoto: () -> Unit,
     onEditProfile: () -> Unit,
     onSecurity: () -> Unit,
+    onLanguage: () -> Unit,
     onLogout: () -> Unit,
     loading: Boolean = false
 ) {
@@ -75,7 +80,7 @@ fun SettingsScreen(
             Spacer(Modifier.width(8.dp))
 
             Text(
-                "Paramètres",
+                stringResource(R.string.settings_title),
                 color = Color.White,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
@@ -83,7 +88,7 @@ fun SettingsScreen(
         }
 
         Text(
-            "PROFIL",
+            stringResource(R.string.profile_section),
             color = SettingsMuted,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
@@ -114,12 +119,12 @@ fun SettingsScreen(
 
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Photo de profil",
+                        stringResource(R.string.profile_photo),
                         color = Color.White,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        "Modifier votre photo",
+                        stringResource(R.string.edit_photo),
                         color = SettingsMuted,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -145,8 +150,8 @@ fun SettingsScreen(
                         tint = SettingsBlue
                     )
                 },
-                title = "Modifier le profil",
-                subtitle = "Vos informations personnelles",
+                title = stringResource(R.string.edit_profile),
+                subtitle = stringResource(R.string.personal_info),
                 onClick = onEditProfile
             )
         }
@@ -154,7 +159,7 @@ fun SettingsScreen(
         Spacer(Modifier.height(26.dp))
 
         Text(
-            "SÉCURITÉ",
+            stringResource(R.string.security_section),
             color = SettingsMuted,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
@@ -176,9 +181,40 @@ fun SettingsScreen(
                         tint = SettingsBlue
                     )
                 },
-                title = "Authentification à deux facteurs",
-                subtitle = "Gérer la protection de votre compte",
+                title = stringResource(R.string.two_factor),
+                subtitle = stringResource(R.string.account_security),
                 onClick = onSecurity
+            )
+        }
+
+        Spacer(Modifier.height(26.dp))
+
+        Text(
+            stringResource(R.string.language_section),
+            color = SettingsMuted,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(SettingsCard)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            SettingsRow(
+                icon = {
+                    Icon(
+                        Icons.Default.Language,
+                        contentDescription = null,
+                        tint = SettingsBlue
+                    )
+                },
+                title = stringResource(R.string.language_title),
+                subtitle = stringResource(R.string.choose_language),
+                onClick = onLanguage
             )
         }
 
@@ -209,7 +245,7 @@ fun SettingsScreen(
                     contentDescription = null
                 )
                 Spacer(Modifier.width(10.dp))
-                Text("Se déconnecter", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.logout), fontWeight = FontWeight.SemiBold)
             }
         }
     }
