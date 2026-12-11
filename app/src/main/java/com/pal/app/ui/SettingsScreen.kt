@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -47,6 +48,44 @@ fun SettingsScreen(
     loading: Boolean = false
 ) {
     var profilePhotoURL by remember { mutableStateOf<String?>(null) }
+
+    val context = LocalContext.current
+    val languageTag = remember(context) {
+        context.getSharedPreferences("pal_language_settings", android.content.Context.MODE_PRIVATE)
+            .getString("language_tag", "en") ?: "en"
+    }
+
+    val sourceLabels = remember {
+        listOf(
+            "Settings",
+            "PROFILE",
+            "Profile picture",
+            "Change your picture",
+            "Edit profile",
+            "Your personal information",
+            "SECURITY",
+            "Two-factor authentication",
+            "Manage your account protection",
+            "LANGUAGE",
+            "Language",
+            "Choose your application language",
+            "Log out",
+            "Back"
+        )
+    }
+
+    var translatedLabels by remember {
+        mutableStateOf(sourceLabels)
+    }
+
+    LaunchedEffect(languageTag) {
+        translatedLabels = com.pal.app.data.UiTranslationRepository.translate(
+            context = context,
+            texts = sourceLabels,
+            targetLanguage = languageTag
+        )
+    }
+
 
     LaunchedEffect(Unit) {
         runCatching {
@@ -72,7 +111,7 @@ fun SettingsScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.Default.ArrowBack,
-                    contentDescription = "Retour",
+                    contentDescription = translatedLabels[13],
                     tint = Color.White
                 )
             }
@@ -80,7 +119,7 @@ fun SettingsScreen(
             Spacer(Modifier.width(8.dp))
 
             Text(
-                stringResource(R.string.settings_title),
+                translatedLabels[0],
                 color = Color.White,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
@@ -88,7 +127,7 @@ fun SettingsScreen(
         }
 
         Text(
-            stringResource(R.string.profile_section),
+            translatedLabels[1],
             color = SettingsMuted,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
@@ -119,12 +158,12 @@ fun SettingsScreen(
 
                 Column(Modifier.weight(1f)) {
                     Text(
-                        stringResource(R.string.profile_photo),
+                        translatedLabels[2],
                         color = Color.White,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        stringResource(R.string.edit_photo),
+                        translatedLabels[3],
                         color = SettingsMuted,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -150,8 +189,8 @@ fun SettingsScreen(
                         tint = SettingsBlue
                     )
                 },
-                title = stringResource(R.string.edit_profile),
-                subtitle = stringResource(R.string.personal_info),
+                title = translatedLabels[4],
+                subtitle = translatedLabels[5],
                 onClick = onEditProfile
             )
         }
@@ -159,7 +198,7 @@ fun SettingsScreen(
         Spacer(Modifier.height(26.dp))
 
         Text(
-            stringResource(R.string.security_section),
+            translatedLabels[6],
             color = SettingsMuted,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
@@ -181,8 +220,8 @@ fun SettingsScreen(
                         tint = SettingsBlue
                     )
                 },
-                title = stringResource(R.string.two_factor),
-                subtitle = stringResource(R.string.account_security),
+                title = translatedLabels[7],
+                subtitle = translatedLabels[8],
                 onClick = onSecurity
             )
         }
@@ -190,7 +229,7 @@ fun SettingsScreen(
         Spacer(Modifier.height(26.dp))
 
         Text(
-            stringResource(R.string.language_section),
+            translatedLabels[9],
             color = SettingsMuted,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
@@ -212,8 +251,8 @@ fun SettingsScreen(
                         tint = SettingsBlue
                     )
                 },
-                title = stringResource(R.string.language_title),
-                subtitle = stringResource(R.string.choose_language),
+                title = translatedLabels[10],
+                subtitle = translatedLabels[11],
                 onClick = onLanguage
             )
         }
@@ -245,7 +284,7 @@ fun SettingsScreen(
                     contentDescription = null
                 )
                 Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.logout), fontWeight = FontWeight.SemiBold)
+                Text(translatedLabels[12], fontWeight = FontWeight.SemiBold)
             }
         }
     }

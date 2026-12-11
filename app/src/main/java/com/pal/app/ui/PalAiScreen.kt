@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +53,14 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
     var error by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    val selectedLanguage = remember(context) {
+        context.getSharedPreferences(
+            "pal_language_settings",
+            android.content.Context.MODE_PRIVATE
+        ).getString("language_tag", "en") ?: "en"
+    }
 
     LaunchedEffect(Unit) {
         try {
@@ -267,7 +276,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                         scope.launch {
                             try {
                                 val reply =
-                                    AssistantRepository.sendMessage(message)
+                                    AssistantRepository.sendMessage(message, selectedLanguage)
 
                                 messages = messages + AiMessage(
                                     false,
