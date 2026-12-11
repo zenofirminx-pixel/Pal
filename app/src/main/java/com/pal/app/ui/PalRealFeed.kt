@@ -1,5 +1,7 @@
 package com.pal.app.ui
 
+import android.content.Intent
+
 import androidx.appcompat.app.AppCompatDelegate
 
 import com.pal.app.data.models.PalStoryGroup
@@ -28,9 +30,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import com.pal.app.data.SocialRepository
 import com.pal.app.data.models.PalPost
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 
 private val FeedBlue = Color(0xFF087BFF)
 private val FeedCard = Color(0xFF0D1015)
@@ -53,6 +57,7 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
     var posts by remember { mutableStateOf<List<PalPost>>(emptyList()) }
     var storyGroups by remember { mutableStateOf<List<PalStoryGroup>>(emptyList()) }
     var selectedStoryGroup by remember { mutableStateOf<PalStoryGroup?>(null) }
+    var selectedCommentsPost by remember { mutableStateOf<PalPost?>(null) }
     var myPhotoURL by remember { mutableStateOf<String?>(null) }
     var myDisplayName by remember { mutableStateOf("Moi") }
     var storiesLoading by remember { mutableStateOf(false) }
@@ -378,7 +383,29 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
                                     error = "Impossible d’envoyer ton J’aime."
                                 }
                             }
-                        }
+                        },
+                        onFavorite = {
+                            scope.launch {
+                                try {
+                                    val response = SocialRepository.toggleFavorite(post.id)
+                                    if (response.optBoolean("success")) {
+                                        posts = posts.map { current ->
+                                            if (current.id == post.id) {
+                                                current.copy(
+                                                    favoritedByMe = response.optBoolean(
+                                                        "favorited",
+                                                        !current.favoritedByMe
+                                                    )
+                                                )
+                                            } else current
+                                        }
+                                    }
+                                } catch (_: Exception) {
+                                    error = "Impossible de modifier ce favori."
+                                }
+                            }
+                        },
+                        onCommentsClick = { selectedCommentsPost = post }
                     )
                 }
             }
@@ -391,6 +418,24 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
             onDismiss = { selectedStoryGroup = null }
         )
     }
+
+    selectedCommentsPost?.let { selectedPost ->
+        CommentsScreen(
+            post = selectedPost,
+            onDismiss = { selectedCommentsPost = null },
+            onCommentCountChanged = { count ->
+                posts = posts.map { current ->
+                    if (current.id == selectedPost.id) {
+                        current.copy(commentsCount = count)
+                    } else {
+                        current
+                    }
+                }
+                selectedCommentsPost = selectedPost.copy(commentsCount = count)
+            }
+        )
+    }
+
 }
 
 @Composable
@@ -580,16 +625,11 @@ private fun StoryViewer(
 @Composable
 private fun RealPostCard(
     post: PalPost,
-    onLike: () -> Unit
+    onLike: () -> Unit,
+    onFavorite: () -> Unit,
+    onCommentsClick: () -> Unit
 ) {
-    var showComments by remember { mutableStateOf(false) }
-    var comments by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
-    var commentText by remember { mutableStateOf("") }
-    var commentsLoading by remember { mutableStateOf(false) }
-    var commentSending by remember { mutableStateOf(false) }
-    var commentsError by remember { mutableStateOf<String?>(null) }
-    var displayedCommentsCount by remember { mutableIntStateOf(post.commentsCount) }
-    val commentScope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     var translatedText by remember(post.id, post.text) {
         mutableStateOf<String?>(null)
@@ -605,32 +645,6 @@ private fun RealPostCard(
     }
     val translationScope = rememberCoroutineScope()
 
-    suspend fun loadComments() {
-        commentsLoading = true
-        commentsError = null
-        try {
-            val response = SocialRepository.getComments(post.id)
-            val data = response.optJSONObject("data")
-                ?: response.optJSONObject("result")
-                ?: response
-
-            if (response.optBoolean("success")) {
-                val array = data.optJSONArray("comments")
-                comments = (0 until (array?.length() ?: 0)).mapNotNull {
-                    array?.optJSONObject(it)
-                }
-            } else {
-                commentsError = response.optString(
-                    "message",
-                    "Impossible de charger les commentaires."
-                )
-            }
-        } catch (e: Exception) {
-            commentsError = e.message ?: "Erreur de connexion."
-        } finally {
-            commentsLoading = false
-        }
-    }
 
     val authorName = listOf(
         post.author.firstName,
@@ -821,12 +835,28 @@ private fun RealPostCard(
                 )
             }
 
+            Row(
+                modifier = Modifier.clickable { onFavorite() },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    if (post.favoritedByMe) Icons.Default.Bookmark
+                    else Icons.Default.BookmarkBorder,
+                    contentDescription = "Favoris",
+                    tint = if (post.favoritedByMe) FeedBlue else FeedMuted
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "Favoris",
+                    color = if (post.favoritedByMe) FeedBlue else Color.White
+                )
+            }
+
             Spacer(Modifier.width(25.dp))
 
             Row(
                 modifier = Modifier.clickable {
-                    showComments = true
-                    commentScope.launch { loadComments() }
+                    onCommentsClick()
                 },
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -839,9 +869,35 @@ private fun RealPostCard(
                 Spacer(Modifier.width(6.dp))
 
                 Text(
-                    displayedCommentsCount.toString(),
+                    post.commentsCount.toString(),
                     color = Color.White
                 )
+            }
+
+            Spacer(Modifier.width(25.dp))
+
+            Row(
+                modifier = Modifier.clickable {
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(
+                            Intent.EXTRA_TEXT,
+                            "Publication de @${post.author.username}\n\n${post.text}"
+                        )
+                    }
+                    context.startActivity(
+                        Intent.createChooser(shareIntent, "Partager la publication")
+                    )
+                },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.Share,
+                    contentDescription = "Partager",
+                    tint = FeedMuted
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("Partager", color = Color.White)
             }
         }
 
@@ -849,143 +905,7 @@ private fun RealPostCard(
         HorizontalDivider(color = Color(0xFF252B35))
     }
 
-    if (showComments) {
-        AlertDialog(
-            onDismissRequest = { showComments = false },
-            containerColor = FeedCard,
-            title = {
-                Text("Commentaires", color = Color.White)
-            },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 440.dp)
-                ) {
-                    when {
-                        commentsLoading -> {
-                            Box(
-                                Modifier.fillMaxWidth().padding(20.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(color = FeedBlue)
-                            }
-                        }
 
-                        commentsError != null -> {
-                            Text(
-                                commentsError ?: "",
-                                color = Color(0xFFFF6B6B)
-                            )
-                            TextButton(
-                                onClick = {
-                                    commentScope.launch { loadComments() }
-                                }
-                            ) {
-                                Text("Réessayer")
-                            }
-                        }
-
-                        comments.isEmpty() -> {
-                            Text(
-                                "Aucun commentaire pour le moment.",
-                                color = FeedMuted
-                            )
-                        }
-
-                        else -> {
-                            LazyColumn(
-                                modifier = Modifier.weight(1f, fill = false),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                items(comments) { comment ->
-                                    val author = comment.optJSONObject("author")
-                                    val name = listOf(
-                                        author?.optString("firstName").orEmpty(),
-                                        author?.optString("lastName").orEmpty()
-                                    ).filter { it.isNotBlank() }
-                                        .joinToString(" ")
-                                        .ifBlank {
-                                            author?.optString("username")
-                                                ?.takeIf { it.isNotBlank() }
-                                                ?: "Utilisateur Pal"
-                                        }
-
-                                    Column {
-                                        Text(
-                                            name,
-                                            color = Color.White,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            comment.optString("text"),
-                                            color = FeedMuted
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    OutlinedTextField(
-                        value = commentText,
-                        onValueChange = {
-                            if (it.length <= 2000) commentText = it
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = {
-                            Text("Écrire un commentaire...")
-                        },
-                        enabled = !commentSending,
-                        maxLines = 3
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = commentText.isNotBlank() && !commentSending,
-                    onClick = {
-                        commentScope.launch {
-                            commentSending = true
-                            try {
-                                val response = SocialRepository.addComment(
-                                    post.id,
-                                    commentText.trim()
-                                )
-                                if (response.optBoolean("success")) {
-                                    commentText = ""
-                                    displayedCommentsCount++
-                                    loadComments()
-                                } else {
-                                    commentsError = response.optString(
-                                        "message",
-                                        "Impossible d'ajouter le commentaire."
-                                    )
-                                }
-                            } catch (e: Exception) {
-                                commentsError = e.message
-                                    ?: "Erreur lors de l'envoi."
-                            } finally {
-                                commentSending = false
-                            }
-                        }
-                    }
-                ) {
-                    Text(
-                        if (commentSending) "Envoi..." else "Envoyer",
-                        color = FeedBlue
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showComments = false }) {
-                    Text("Fermer", color = FeedMuted)
-                }
-            }
-        )
-    }
 }
 
 @Composable

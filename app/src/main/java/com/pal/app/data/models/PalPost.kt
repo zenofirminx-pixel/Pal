@@ -20,7 +20,8 @@ data class PalPost(
     val createdAt: Long,
     val likesCount: Int,
     val commentsCount: Int,
-    val likedByMe: Boolean
+    val likedByMe: Boolean,
+    val favoritedByMe: Boolean = false
 ) {
     companion object {
         fun fromJson(json: JSONObject): PalPost {
@@ -42,7 +43,8 @@ data class PalPost(
                 createdAt = json.optLong("createdAt"),
                 likesCount = json.optInt("likesCount"),
                 commentsCount = json.optInt("commentsCount"),
-                likedByMe = json.optBoolean("likedByMe")
+                likedByMe = json.optBoolean("likedByMe"),
+                favoritedByMe = json.optBoolean("favoritedByMe")
             )
         }
     }

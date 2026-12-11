@@ -141,6 +141,28 @@ object SocialRepository {
             )
         }
 
+    suspend fun toggleFavorite(postId: String): JSONObject =
+        withContext(Dispatchers.IO) {
+            ApiClient.post(
+                "/api/social/posts/${postId}/favorite",
+                JSONObject()
+            )
+        }
+
+    suspend fun getFavorites(limit: Int = 50): List<PalPost> =
+        withContext(Dispatchers.IO) {
+            val response = ApiClient.get("/api/social/favorites?limit=${limit}")
+            val array = response.optJSONArray("favorites")
+            val favorites = mutableListOf<PalPost>()
+            if (array != null) {
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    favorites.add(PalPost.fromJson(item))
+                }
+            }
+            favorites
+        }
+
     suspend fun getComments(postId: String): JSONObject =
         withContext(Dispatchers.IO) {
             ApiClient.get("/api/social/posts/$postId/comments")

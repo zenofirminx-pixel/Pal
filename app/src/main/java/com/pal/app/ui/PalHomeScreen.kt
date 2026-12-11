@@ -116,6 +116,7 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                         onEditProfile = { settingsPage = "profile" },
                         onSecurity = { settingsPage = "security" },
                         onLanguage = { settingsPage = "language" },
+                        onFavorites = { settingsPage = "favorites" },
                         onLogout = onLogout
                     )
 
@@ -137,6 +138,9 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                         onBack = { settingsPage = "main" }
                     )
                     "security" -> SecurityScreen(
+                        onBack = { settingsPage = "main" }
+                    )
+                    "favorites" -> FavoritesScreen(
                         onBack = { settingsPage = "main" }
                     )
                     "language" -> LanguageSettingsScreen(

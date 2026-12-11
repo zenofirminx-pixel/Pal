@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material3.*
@@ -44,6 +45,7 @@ fun SettingsScreen(
     onEditProfile: () -> Unit,
     onSecurity: () -> Unit,
     onLanguage: () -> Unit,
+    onFavorites: () -> Unit,
     onLogout: () -> Unit,
     loading: Boolean = false
 ) {
@@ -66,6 +68,9 @@ fun SettingsScreen(
             "SECURITY",
             "Two-factor authentication",
             "Manage your account protection",
+            "FAVORITES",
+            "My favorites",
+            "View your saved posts",
             "LANGUAGE",
             "Language",
             "Choose your application language",
@@ -111,7 +116,7 @@ fun SettingsScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.Default.ArrowBack,
-                    contentDescription = translatedLabels[13],
+                    contentDescription = translatedLabels[16],
                     tint = Color.White
                 )
             }
@@ -235,6 +240,36 @@ fun SettingsScreen(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
         )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(SettingsCard)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            SettingsRow(
+                icon = {
+                    Icon(
+                        Icons.Default.Bookmark,
+                        contentDescription = null,
+                        tint = SettingsBlue
+                    )
+                },
+                title = translatedLabels[10],
+                subtitle = translatedLabels[11],
+                onClick = onFavorites
+            )
+        }
+
+        Spacer(Modifier.height(26.dp))
+
+        Text(
+            translatedLabels[12],
+            color = SettingsMuted,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
+        )
 
         Column(
             modifier = Modifier
@@ -251,8 +286,8 @@ fun SettingsScreen(
                         tint = SettingsBlue
                     )
                 },
-                title = translatedLabels[10],
-                subtitle = translatedLabels[11],
+                title = translatedLabels[13],
+                subtitle = translatedLabels[14],
                 onClick = onLanguage
             )
         }
@@ -284,7 +319,7 @@ fun SettingsScreen(
                     contentDescription = null
                 )
                 Spacer(Modifier.width(10.dp))
-                Text(translatedLabels[12], fontWeight = FontWeight.SemiBold)
+                Text(translatedLabels[15], fontWeight = FontWeight.SemiBold)
             }
         }
     }
