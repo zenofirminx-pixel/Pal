@@ -295,7 +295,7 @@ fun SettingsScreen(
             )
         }
 
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(32.dp))
 
         Button(
             onClick = onLogout,
