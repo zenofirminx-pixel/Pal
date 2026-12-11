@@ -15,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,7 +50,8 @@ fun LanguageSettingsScreen(
 ) {
     var selectedTag by remember {
         mutableStateOf(
-            AppCompatDelegate.getApplicationLocales().get(0)?.language ?: "en"
+            AppCompatDelegate.getApplicationLocales()
+                .get(0)?.language ?: "en"
         )
     }
 
