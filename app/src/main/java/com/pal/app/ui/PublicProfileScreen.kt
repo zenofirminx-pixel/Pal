@@ -43,6 +43,26 @@ fun PublicProfileScreen(
     var actionLoading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val labels = rememberUiTranslations(
+        "Retour",
+        "Profil",
+        "Réessayer",
+        "Réponse invalide",
+        "Une erreur est survenue.",
+        "Utilisateur Pal",
+        "La demande n'a pas pu être envoyée.",
+        "Erreur lors de l'envoi.",
+        "Patientez...",
+        "Ajouter comme ami",
+        "Demande envoyée",
+        "Impossible d'accepter la demande.",
+        "Erreur lors de l'acceptation.",
+        "Accepter la demande",
+        "Envoyer un message",
+        "Votre profil",
+        "Publications",
+        "Aucune publication pour le moment."
+    )
 
     suspend fun loadProfile() {
         loading = true
@@ -59,11 +79,11 @@ fun PublicProfileScreen(
             } else {
                 val status = response.optInt("httpStatus", 0)
                 val code = response.optString("code", "UNKNOWN")
-                val message = response.optString("message", "Réponse invalide")
+                val message = response.optString("message", labels[3])
                 error = "Erreur profil (HTTP $status) : $code — $message"
             }
         } catch (e: Exception) {
-            error = e.message ?: "Une erreur est survenue."
+            error = e.message ?: labels[4]
         } finally {
             loading = false
         }
@@ -88,12 +108,12 @@ fun PublicProfileScreen(
                 IconButton(onClick = onBack) {
                     Icon(
                         Icons.Default.ArrowBack,
-                        contentDescription = "Retour",
+                        contentDescription = labels[0],
                         tint = ProfileWhite
                     )
                 }
                 Text(
-                    "Profil",
+                    labels[1],
                     color = ProfileWhite,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleLarge
@@ -119,7 +139,7 @@ fun PublicProfileScreen(
                         onClick = { scope.launch { loadProfile() } },
                         colors = ButtonDefaults.buttonColors(containerColor = ProfileBlue)
                     ) {
-                        Text("Réessayer")
+                        Text(labels[2])
                     }
                 }
 
@@ -152,7 +172,7 @@ fun PublicProfileScreen(
 
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        fullName.ifBlank { "Utilisateur Pal" },
+                                        fullName.ifBlank { labels[5] },
                                         color = ProfileWhite,
                                         fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.titleLarge
@@ -189,10 +209,10 @@ fun PublicProfileScreen(
                                                             "outgoing_pending"
                                                         }
                                                     } else {
-                                                        error = "La demande n'a pas pu être envoyée."
+                                                        error = labels[6]
                                                     }
                                                 } catch (e: Exception) {
-                                                    error = e.message ?: "Erreur lors de l'envoi."
+                                                    error = e.message ?: labels[7]
                                                 } finally {
                                                     actionLoading = false
                                                 }
@@ -200,7 +220,7 @@ fun PublicProfileScreen(
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = ProfileBlue)
                                     ) {
-                                        Text(if (actionLoading) "Patientez..." else "Ajouter comme ami")
+                                        Text(if (actionLoading) labels[8] else labels[9])
                                     }
 
                                     "outgoing_pending" -> Button(
@@ -211,7 +231,7 @@ fun PublicProfileScreen(
                                             disabledContentColor = ProfileMuted
                                         )
                                     ) {
-                                        Text("Demande envoyée")
+                                        Text(labels[10])
                                     }
 
                                     "incoming_pending" -> Button(
@@ -224,10 +244,10 @@ fun PublicProfileScreen(
                                                     if (result.optBoolean("success")) {
                                                         relationship = "friends"
                                                     } else {
-                                                        error = "Impossible d'accepter la demande."
+                                                        error = labels[11]
                                                     }
                                                 } catch (e: Exception) {
-                                                    error = e.message ?: "Erreur lors de l'acceptation."
+                                                    error = e.message ?: labels[12]
                                                 } finally {
                                                     actionLoading = false
                                                 }
@@ -235,18 +255,18 @@ fun PublicProfileScreen(
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = ProfileBlue)
                                     ) {
-                                        Text(if (actionLoading) "Patientez..." else "Accepter la demande")
+                                        Text(if (actionLoading) labels[8] else labels[13])
                                     }
 
                                     "friends" -> Button(
                                         onClick = { onOpenChat(profile) },
                                         colors = ButtonDefaults.buttonColors(containerColor = ProfileBlue)
                                     ) {
-                                        Text("Envoyer un message")
+                                        Text(labels[14])
                                     }
 
                                     "self" -> Text(
-                                        "Votre profil",
+                                        labels[15],
                                         color = ProfileMuted
                                     )
                                 }
@@ -256,7 +276,7 @@ fun PublicProfileScreen(
                                 Spacer(Modifier.height(16.dp))
 
                                 Text(
-                                    "Publications",
+                                    labels[16],
                                     modifier = Modifier.fillMaxWidth(),
                                     color = ProfileWhite,
                                     fontWeight = FontWeight.Bold,
@@ -268,7 +288,7 @@ fun PublicProfileScreen(
                         if (posts.isEmpty()) {
                             item {
                                 Text(
-                                    "Aucune publication pour le moment.",
+                                    labels[17],
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(24.dp),
@@ -289,6 +309,7 @@ fun PublicProfileScreen(
 
 @Composable
 private fun ProfilePostCard(post: JSONObject) {
+    val postLabels = rememberUiTranslations("Image de publication")
     val text = post.optString("text")
     val photoData = post.optString("photoData")
         .takeIf { it.isNotBlank() && it != "null" }
@@ -325,7 +346,7 @@ private fun ProfilePostCard(post: JSONObject) {
                 Spacer(Modifier.height(10.dp))
                 Image(
                     bitmap = bitmap.asImageBitmap(),
-                    contentDescription = "Image de publication",
+                    contentDescription = postLabels[0],
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 320.dp)

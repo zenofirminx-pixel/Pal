@@ -45,17 +45,45 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
         try {
             val result = ProfileRepository.getProfile()
             if (result.success && result.profile != null) {
-                firstName = result.profile.optString("firstName")
+                firstName = result.profile.optStrin
+    val labels = rememberUiTranslations(
+        "Impossible de charger le profil.",
+        "Erreur de chargement.",
+        "Retour",
+        "Modifier le profil",
+        "INFORMATIONS PERSONNELLES",
+        "Prénom",
+        "Nom",
+        "Nom d'utilisateur",
+        "Date de naissance",
+        "Format : AAAA-MM-JJ",
+        "Genre",
+        "Femme",
+        "Homme",
+        "Autre",
+        "Préfère ne pas répondre",
+        "Non renseigné",
+        "Adresse e-mail",
+        "L'adresse e-mail ne peut pas être modifiée ici.",
+        "Créer un post",
+        "Le prénom et le nom sont obligatoires.",
+        "Le nom d'utilisateur doit contenir 3 à 24 caractères.",
+        "Profil enregistré avec succès.",
+        "Impossible d'enregistrer le profil.",
+        "Erreur d'enregistrement.",
+        "Enregistrer"
+    )
+g("firstName")
                 lastName = result.profile.optString("lastName")
                 username = result.profile.optString("username")
                 birthDate = result.profile.optString("birthDate")
                 gender = result.profile.optString("gender")
                 email = result.profile.optString("email")
             } else {
-                error = result.message.ifBlank { "Impossible de charger le profil." }
+                error = result.message.ifBlank { labels[0] }
             }
         } catch (e: Exception) {
-            error = e.message ?: "Erreur de chargement."
+            error = e.message ?: labels[1]
         }
         loading = false
     }
@@ -74,10 +102,10 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, "Retour", tint = Color.White)
+                Icon(Icons.Default.ArrowBack, labels[2], tint = Color.White)
             }
             Text(
-                "Modifier le profil",
+                labels[3],
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleLarge
@@ -98,34 +126,34 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(15.dp)
             ) {
                 Text(
-                    "INFORMATIONS PERSONNELLES",
+                    labels[4],
                     color = ProfileMuted,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
 
-                ProfileField("Prénom", firstName) { firstName = it }
-                ProfileField("Nom", lastName) { lastName = it }
-                ProfileField("Nom d'utilisateur", username) { username = it }
+                ProfileField(labels[5], firstName) { firstName = it }
+                ProfileField(labels[6], lastName) { lastName = it }
+                ProfileField(labels[7], username) { username = it }
                 ProfileField(
-                    "Date de naissance",
+                    labels[8],
                     birthDate,
-                    "Format : AAAA-MM-JJ"
+                    labels[9]
                 ) { birthDate = it }
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Genre", color = Color.White)
+                    Text(labels[10], color = Color.White)
                     ExposedDropdownMenuBox(
                         expanded = genderExpanded,
                         onExpandedChange = { genderExpanded = it }
                     ) {
                         OutlinedTextField(
                             value = when (gender) {
-                                "female" -> "Femme"
-                                "male" -> "Homme"
-                                "other" -> "Autre"
-                                "prefer_not_say" -> "Préfère ne pas répondre"
-                                else -> "Non renseigné"
+                                "female" -> labels[11]
+                                "male" -> labels[12]
+                                "other" -> labels[13]
+                                "prefer_not_say" -> labels[14]
+                                else -> labels[15]
                             },
                             onValueChange = {},
                             readOnly = true,
@@ -145,11 +173,11 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                             onDismissRequest = { genderExpanded = false }
                         ) {
                             listOf(
-                                "Non renseigné" to "",
-                                "Femme" to "female",
-                                "Homme" to "male",
-                                "Autre" to "other",
-                                "Préfère ne pas répondre" to "prefer_not_say"
+                                labels[15] to "",
+                                labels[11] to "female",
+                                labels[12] to "male",
+                                labels[13] to "other",
+                                labels[14] to "prefer_not_say"
                             ).forEach { (label, value) ->
                                 DropdownMenuItem(
                                     text = { Text(label) },
@@ -164,7 +192,7 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Adresse e-mail", color = Color.White)
+                    Text(labels[16], color = Color.White)
                     OutlinedTextField(
                         value = email,
                         onValueChange = {},
@@ -173,7 +201,7 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                         colors = profileFieldColors()
                     )
                     Text(
-                        "L'adresse e-mail ne peut pas être modifiée ici.",
+                        labels[17],
                         color = ProfileMuted,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -187,7 +215,7 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                     ),
                     shape = RoundedCornerShape(13.dp)
                 ) {
-                    Text("Créer un post", fontWeight = FontWeight.Bold)
+                    Text(labels[18], fontWeight = FontWeight.Bold)
                 }
 
                 if (error.isNotBlank()) {
@@ -201,11 +229,11 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
             Button(
                 onClick = {
                     if (firstName.isBlank() || lastName.isBlank()) {
-                        error = "Le prénom et le nom sont obligatoires."
+                        error = labels[19]
                         return@Button
                     }
                     if (!username.matches(Regex("[a-zA-Z0-9_]{3,24}"))) {
-                        error = "Le nom d'utilisateur doit contenir 3 à 24 caractères."
+                        error = labels[20]
                         return@Button
                     }
 
@@ -222,14 +250,14 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                                 gender
                             )
                             if (result.success) {
-                                message = "Profil enregistré avec succès."
+                                message = labels[21]
                             } else {
                                 error = result.message.ifBlank {
-                                    "Impossible d'enregistrer le profil."
+                                    labels[22]
                                 }
                             }
                         } catch (e: Exception) {
-                            error = e.message ?: "Erreur d'enregistrement."
+                            error = e.message ?: labels[23]
                         }
                         saving = false
                     }
@@ -252,7 +280,7 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("Enregistrer", fontWeight = FontWeight.Bold)
+                    Text(labels[24], fontWeight = FontWeight.Bold)
                 }
             }
         }

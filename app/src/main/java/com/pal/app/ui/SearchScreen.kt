@@ -27,6 +27,16 @@ private val SearchCard = Color(0xFF10141B)
 
 @Composable
 fun SearchScreen(onOpenProfile: (String) -> Unit = {}, onOpenChat: (JSONObject) -> Unit = {}) {
+    val labels = rememberUiTranslations(
+        "Recherche",
+        "Nom ou nom d'utilisateur...",
+        "Chercher",
+        "La recherche a échoué.",
+        "Erreur de connexion.",
+        "Erreur inconnue.",
+        "Recherche des personnes sur Pal.",
+        "Aucun utilisateur trouvé."
+    )
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     val users = remember { mutableStateListOf<JSONObject>() }
@@ -61,11 +71,11 @@ fun SearchScreen(onOpenProfile: (String) -> Unit = {}, onOpenChat: (JSONObject) 
             } else {
                 error = response.optString(
                     "message",
-                    "La recherche a échoué."
+                    labels[3]
                 )
             }
         } catch (e: Exception) {
-            error = e.message ?: "Erreur de connexion."
+            error = e.message ?: labels[4]
         }
 
         loading = false
@@ -78,7 +88,7 @@ fun SearchScreen(onOpenProfile: (String) -> Unit = {}, onOpenChat: (JSONObject) 
             .padding(horizontal = 16.dp)
     ) {
         Text(
-            "Recherche",
+            labels[0],
             color = Color.White,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
@@ -112,7 +122,7 @@ fun SearchScreen(onOpenProfile: (String) -> Unit = {}, onOpenChat: (JSONObject) 
                     Box {
                         if (query.isEmpty()) {
                             Text(
-                                "Nom ou nom d'utilisateur...",
+                                labels[1],
                                 color = Color(0xFF777F8C)
                             )
                         }
@@ -124,7 +134,7 @@ fun SearchScreen(onOpenProfile: (String) -> Unit = {}, onOpenChat: (JSONObject) 
             TextButton(
                 onClick = { scope.launch { searchUsers() } }
             ) {
-                Text("Chercher", color = SearchBlue)
+                Text(labels[2], color = SearchBlue)
             }
         }
 
@@ -142,7 +152,7 @@ fun SearchScreen(onOpenProfile: (String) -> Unit = {}, onOpenChat: (JSONObject) 
 
             error != null -> {
                 Text(
-                    error ?: "Erreur inconnue.",
+                    error ?: labels[5],
                     color = Color(0xFFFF7777),
                     modifier = Modifier.padding(12.dp)
                 )
@@ -150,14 +160,14 @@ fun SearchScreen(onOpenProfile: (String) -> Unit = {}, onOpenChat: (JSONObject) 
 
             !searched -> {
                 Text(
-                    "Recherche des personnes sur Pal.",
+                    labels[6],
                     color = Color(0xFF8C929D)
                 )
             }
 
             users.isEmpty() -> {
                 Text(
-                    "Aucun utilisateur trouvé.",
+                    labels[7],
                     color = Color(0xFF8C929D)
                 )
             }
@@ -185,6 +195,15 @@ private fun SearchUserItem(
     onClick: () -> Unit,
     onOpenChat: (JSONObject) -> Unit
 ) {
+    val userLabels = rememberUiTranslations(
+        "Utilisateur Pal",
+        "Compte vérifié",
+        "Demande impossible.",
+        "Erreur de connexion.",
+        "Ajouter comme ami",
+        "Chat",
+        "Indisponible"
+    )
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
     var relationship by remember(user.optString("uid")) {
@@ -232,7 +251,7 @@ private fun SearchUserItem(
                     }
                     if (user.optBoolean("verified")) {
                         Text(
-                            "Compte vérifié",
+                            userLabels[1],
                             color = SearchBlue,
                             style = MaterialTheme.typography.labelSmall
                         )
@@ -257,11 +276,11 @@ private fun SearchUserItem(
                                         } else {
                                             message = result.optString(
                                                 "message",
-                                                "Demande impossible."
+                                                userLabels[2]
                                             )
                                         }
                                     } catch (e: Exception) {
-                                        message = e.message ?: "Erreur de connexion."
+                                        message = e.message ?: userLabels[3]
                                     }
                                     sending = false
                                 }
@@ -281,7 +300,7 @@ private fun SearchUserItem(
                                     strokeWidth = 2.dp
                                 )
                             } else {
-                                Text("Ajouter comme ami")
+                                Text(userLabels[4])
                             }
                         }
                     }
@@ -297,13 +316,13 @@ private fun SearchUserItem(
                                 vertical = 8.dp
                             )
                         ) {
-                            Text("Chat")
+                            Text(userLabels[5])
                         }
                     }
 
                     else -> {
                         Text(
-                            "Indisponible",
+                            userLabels[6],
                             color = Color(0xFF8C929D),
                             style = MaterialTheme.typography.labelMedium
                         )

@@ -62,6 +62,17 @@ fun MessagesScreen(
     onInitialUserOpened: () -> Unit = {},
     onConversationStateChanged: (Boolean) -> Unit = {}
 ) {
+    val labels = rememberUiTranslations(
+        labels[0],
+        labels[1],
+        labels[2],
+        labels[3],
+        labels[4],
+        labels[5],
+        labels[6],
+        labels[7]
+    )
+
     var conversations by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -84,10 +95,10 @@ fun MessagesScreen(
                     }
                 }
             } else {
-                error = response.optString("message", "Impossible de charger les conversations.")
+                error = response.optString("message", labels[6])
             }
         } catch (e: Exception) {
-            error = e.message ?: "Erreur de connexion."
+            error = e.message ?: labels[7]
         }
         loading = false
     }
@@ -123,7 +134,7 @@ fun MessagesScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Messages",
+                    labels[0],
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.headlineSmall,
@@ -132,7 +143,7 @@ fun MessagesScreen(
                 IconButton(onClick = {
                     scope.launch { loadConversations() }
                 }) {
-                    Icon(Icons.Default.Refresh, "Actualiser", tint = MsgBlue)
+                    Icon(Icons.Default.Refresh, labels[1], tint = MsgBlue)
                 }
             }
 
@@ -175,7 +186,7 @@ fun MessagesScreen(
                             )
                             Spacer(Modifier.height(5.dp))
                             Text(
-                                "Ton assistant intelligent",
+                                labels[2],
                                 color = MsgMuted,
                                 maxLines = 1
                             )
@@ -194,15 +205,15 @@ fun MessagesScreen(
                     }
 
                     error != null -> item {
-                        MessageNotice(error ?: "", "Réessayer") {
+                        MessageNotice(error ?: "", labels[3]) {
                             scope.launch { loadConversations() }
                         }
                     }
 
                     conversations.isEmpty() -> item {
                         MessageNotice(
-                            "Aucune autre conversation pour le moment.",
-                            "Actualiser"
+                            labels[4],
+                            labels[1]
                         ) {
                             scope.launch { loadConversations() }
                         }
@@ -221,7 +232,7 @@ fun MessagesScreen(
                         ).filter { it.isNotBlank() }
                             .joinToString(" ")
                             .ifBlank {
-                                user.optString("username", "Utilisateur Pal")
+                                user.optString("username", labels[5])
                             }
 
                         Row(
@@ -268,12 +279,35 @@ private fun ConversationScreen(
     user: JSONObject,
     onBack: () -> Unit
 ) {
+    val labels = rememberUiTranslations(
+        labels[0],
+        labels[1],
+        labels[2],
+        labels[3],
+        labels[4],
+        labels[5],
+        labels[6],
+        labels[7],
+        "Photo envoyée",
+        "Aperçu de l'image",
+        labels[10],
+        "Retirer",
+        "Envoyer une photo",
+        "Écrire un message...",
+        "Envoyer",
+        labels[15],
+        labels[16],
+        "Cette image est trop volumineuse.",
+        "✓✓ Lu",
+        "✓ Envoyé"
+    )
+
     val uid = user.optString("uid")
     val name = listOf(
         user.optString("firstName"),
         user.optString("lastName")
     ).filter { it.isNotBlank() }.joinToString(" ")
-        .ifBlank { user.optString("username", "Utilisateur Pal") }
+        .ifBlank { user.optString("username", labels[0]) }
 
     var messages by remember(uid) { mutableStateOf<List<JSONObject>>(emptyList()) }
     var text by remember { mutableStateOf("") }
@@ -306,7 +340,7 @@ private fun ConversationScreen(
                         }
 
                         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-                            throw Exception("Image illisible.")
+                            throw Exception(labels[1])
                         }
 
                         var sampleSize = 1
@@ -323,17 +357,17 @@ private fun ConversationScreen(
 
                         context.contentResolver.openInputStream(uri)?.use {
                             BitmapFactory.decodeStream(it, null, options)
-                        } ?: throw Exception("Impossible de lire cette image.")
+                        } ?: throw Exception(labels[2])
                     }
 
                     val encoded = withContext(Dispatchers.Default) {
-                        compressMessageImage(bitmap)
+                        compressMessageImage(bitmap, labels[17])
                     }
 
                     selectedBitmap = bitmap
                     imageBase64 = "data:image/webp;base64,$encoded"
                 } catch (e: Exception) {
-                    error = e.message ?: "Impossible de charger cette image."
+                    error = e.message ?: labels[3]
                 } finally {
                     selectingImage = false
                 }
@@ -360,10 +394,10 @@ private fun ConversationScreen(
                 }
                 error = null
             } else {
-                error = response.optString("message", "Impossible de charger les messages.")
+                error = response.optString("message", labels[4])
             }
         } catch (e: Exception) {
-            error = e.message ?: "Erreur de connexion."
+            error = e.message ?: labels[5]
         }
         loading = false
     }
@@ -388,7 +422,7 @@ private fun ConversationScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, "Retour", tint = Color.White)
+                Icon(Icons.Default.ArrowBack, labels[6], tint = Color.White)
             }
 
             ProfileAvatar(
@@ -423,7 +457,7 @@ private fun ConversationScreen(
                 if (messages.isEmpty()) {
                     item {
                         Text(
-                            "Aucun message dans cette conversation.",
+                            labels[7],
                             color = MsgMuted
                         )
                     }
@@ -448,7 +482,7 @@ private fun ConversationScreen(
                             imageBitmap?.let { bitmap ->
                                 Image(
                                     bitmap = bitmap.asImageBitmap(),
-                                    contentDescription = "Photo envoyée",
+                                    contentDescription = labels[8],
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier
                                         .widthIn(max = 290.dp)
@@ -479,7 +513,7 @@ private fun ConversationScreen(
                             if (mine) {
                                 val isRead = message.has("readAt") && !message.isNull("readAt")
                                 Text(
-                                    if (isRead) "✓✓ Lu" else "✓ Envoyé",
+                                    if (isRead) labels[18] else labels[19],
                                     color = if (isRead) MsgBlue else MsgMuted
                                 )
                             }
@@ -500,13 +534,13 @@ private fun ConversationScreen(
             ) {
                 Image(
                     bitmap = bitmap.asImageBitmap(),
-                    contentDescription = "Aperçu de l'image",
+                    contentDescription = labels[9],
                     modifier = Modifier.size(88.dp).clip(RoundedCornerShape(12.dp)),
                     contentScale = ContentScale.Crop
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "Image prête à envoyer",
+                    labels[10],
                     color = Color.White,
                     modifier = Modifier.weight(1f)
                 )
@@ -514,7 +548,7 @@ private fun ConversationScreen(
                     selectedBitmap = null
                     imageBase64 = null
                 }) {
-                    Text("Retirer", color = MsgBlue)
+                    Text(labels[11], color = MsgBlue)
                 }
             }
         }
@@ -529,7 +563,7 @@ private fun ConversationScreen(
             ) {
                 Icon(
                     Icons.Default.CameraAlt,
-                    contentDescription = "Envoyer une photo",
+                    contentDescription = labels[12],
                     tint = MsgBlue
                 )
             }
@@ -545,7 +579,7 @@ private fun ConversationScreen(
                 textStyle = androidx.compose.ui.text.TextStyle(color = Color.White),
                 decorationBox = { inner ->
                     Box {
-                        if (text.isEmpty()) Text("Écrire un message...", color = MsgMuted)
+                        if (text.isEmpty()) Text(labels[13], color = MsgMuted)
                         inner()
                     }
                 }
@@ -572,16 +606,16 @@ private fun ConversationScreen(
                                 imageBase64 = null
                                 loadMessages()
                             } else {
-                                error = response.optString("message", "Envoi impossible.")
+                                error = response.optString("message", labels[15])
                             }
                         } catch (e: Exception) {
-                            error = e.message ?: "Erreur d'envoi."
+                            error = e.message ?: labels[16]
                         }
                         sending = false
                     }
                 }
             ) {
-                Icon(Icons.Default.Send, "Envoyer", tint = MsgBlue)
+                Icon(Icons.Default.Send, labels[14], tint = MsgBlue)
             }
         }
     }
@@ -606,7 +640,7 @@ private fun MessageNotice(
     }
 }
 
-private fun compressMessageImage(source: Bitmap): String {
+private fun compressMessageImage(source: Bitmap, tooLargeMessage: String): String {
     var width = source.width
     var height = source.height
     var bitmap = source
@@ -621,7 +655,7 @@ private fun compressMessageImage(source: Bitmap): String {
         }
 
         if (width <= 160 || height <= 160) {
-            throw Exception("Cette image est trop volumineuse.")
+            throw Exception(tooLargeMessage)
         }
 
         width = (width * 0.8).toInt()

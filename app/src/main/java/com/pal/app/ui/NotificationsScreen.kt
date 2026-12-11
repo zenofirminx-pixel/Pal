@@ -29,6 +29,17 @@ fun NotificationsScreen(
     onOpenProfile: (String) -> Unit = {},
     onUnreadChanged: (Boolean, Boolean) -> Unit = { _, _ -> }
 ) {
+    val labels = rememberUiTranslations(
+        labels[0],
+        "Actualiser",
+        labels[2],
+        labels[3],
+        labels[4],
+        labels[5],
+        "Impossible de mettre à jour cette notification.",
+        "Réessayer"
+    )
+
     val scope = rememberCoroutineScope()
     val notifications = remember { mutableStateListOf<JSONObject>() }
     var loading by remember { mutableStateOf(true) }
@@ -44,7 +55,7 @@ fun NotificationsScreen(
             if (!response.optBoolean("success")) {
                 error = response.optString(
                     "message",
-                    "Impossible de charger les notifications."
+                    labels[2]
                 )
             } else {
                 notifications.clear()
@@ -57,7 +68,7 @@ fun NotificationsScreen(
                 }
             }
         } catch (e: Exception) {
-            error = e.message ?: "Erreur de connexion."
+            error = e.message ?: labels[3]
         }
 
         loading = false
@@ -86,7 +97,7 @@ fun NotificationsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Notifications",
+                labels[0],
                 color = Color.White,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
@@ -99,7 +110,7 @@ fun NotificationsScreen(
             ) {
                 Icon(
                     Icons.Default.Refresh,
-                    contentDescription = "Actualiser",
+                    contentDescription = labels[1],
                     tint = NotificationBlue
                 )
             }
@@ -117,14 +128,16 @@ fun NotificationsScreen(
 
             error != null && notifications.isEmpty() -> {
                 EmptyNotificationState(
-                    message = error ?: "Une erreur est survenue.",
+                    message = error ?: labels[4],
+                    actionLabel = labels[7],
                     action = { scope.launch { loadNotifications() } }
                 )
             }
 
             notifications.isEmpty() -> {
                 EmptyNotificationState(
-                    message = "Tu n'as pas encore de notifications.",
+                    message = labels[5],
+                    actionLabel = labels[7],
                     action = { scope.launch { loadNotifications() } }
                 )
             }
@@ -175,7 +188,7 @@ fun NotificationsScreen(
                                                 )
                                             }
                                         } catch (_: Exception) {
-                                            error = "Impossible de mettre à jour cette notification."
+                                            error = labels[6]
                                         }
                                     }
                                 }
@@ -193,6 +206,17 @@ private fun NotificationItem(
     notification: JSONObject,
     onClick: () -> Unit
 ) {
+    val labels = rememberUiTranslations(
+        "__ACTOR__ a aimé une publication.",
+        "__ACTOR__ a commenté une publication.",
+        "__ACTOR__ t'a envoyé une demande d'ami.",
+        "__ACTOR__ a accepté ta demande d'ami.",
+        "__ACTOR__ t'a envoyé un message.",
+        "__ACTOR__ : nouvelle activité sur Pal.",
+        "Un utilisateur",
+        "Lue"
+    )
+
     val read = notification.optBoolean("read")
     val actor = notification.optJSONObject("actor")
 
@@ -202,19 +226,19 @@ private fun NotificationItem(
             it.optString("lastName")
         ).filter { part -> part.isNotBlank() }.joinToString(" ")
     }.orEmpty().ifBlank {
-        notification.optString("actorUid", "Un utilisateur")
+        notification.optString("actorUid").ifBlank { labels[6] }
     }
 
     val type = notification.optString("type")
 
     val message = when (type) {
-        "like" -> "$actorName a aimé une publication."
-        "comment" -> "$actorName a commenté une publication."
-        "friend_request" -> "$actorName t'a envoyé une demande d'ami."
-        "friend_accepted" -> "$actorName a accepté ta demande d'ami."
-        "message" -> "$actorName t'a envoyé un message."
-        else -> "$actorName : nouvelle activité sur Pal."
-    }
+        "like" -> labels[0]
+        "comment" -> labels[1]
+        "friend_request" -> labels[2]
+        "friend_accepted" -> labels[3]
+        "message" -> labels[4]
+        else -> labels[5]
+    }.replace("__ACTOR__", actorName)
 
     Card(
         modifier = Modifier
@@ -280,7 +304,7 @@ private fun NotificationItem(
             } else {
                 Icon(
                     Icons.Default.Done,
-                    contentDescription = "Lue",
+                    contentDescription = labels[7],
                     tint = Color(0xFF8C929D),
                     modifier = Modifier.size(18.dp)
                 )
@@ -292,6 +316,7 @@ private fun NotificationItem(
 @Composable
 private fun EmptyNotificationState(
     message: String,
+    actionLabel: String,
     action: () -> Unit
 ) {
     Box(
@@ -313,7 +338,7 @@ private fun EmptyNotificationState(
             Spacer(Modifier.height(14.dp))
 
             TextButton(onClick = action) {
-                Text("Réessayer", color = NotificationBlue)
+                Text(actionLabel, color = NotificationBlue)
             }
         }
     }

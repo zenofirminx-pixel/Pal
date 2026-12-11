@@ -17,7 +17,7 @@ object UiTranslationRepository {
         targetLanguage: String
     ): List<String> = withContext(Dispatchers.IO) {
 
-        if (targetLanguage == "en" || texts.isEmpty()) {
+        if (texts.isEmpty()) {
             return@withContext texts
         }
 
