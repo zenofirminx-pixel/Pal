@@ -9,22 +9,36 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Tag
+import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pal.app.data.ProfileRepository
 import com.pal.app.data.SocialRepository
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +70,7 @@ fun CreatePostScreen(
     var selectingPhoto by remember { mutableStateOf(false) }
     var publishing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var emojiMenuExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         runCatching {
@@ -133,6 +148,10 @@ fun CreatePostScreen(
         }
     }
 
+    fun appendToPost(value: String) {
+        postText = if (postText.isBlank()) value else "$postText$value"
+    }
+
     BackHandler(onBack = onBack)
 
     Column(
@@ -140,10 +159,16 @@ fun CreatePostScreen(
             .fillMaxSize()
             .background(CreatePostBlack)
     ) {
+        // En-tête
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .height(64.dp)
+                .border(
+                    width = 0.5.dp,
+                    color = CreatePostMuted.copy(alpha = 0.25f)
+                )
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
@@ -155,8 +180,9 @@ fun CreatePostScreen(
             }
 
             Text(
-                "Créer une publication",
+                "Nouvelle publication",
                 color = Color.White,
+                fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
@@ -195,9 +221,11 @@ fun CreatePostScreen(
                 enabled = (postText.isNotBlank() || photoBase64 != null) &&
                     !publishing && !selectingPhoto,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = CreatePostBlue
+                    containerColor = CreatePostBlue,
+                    disabledContainerColor = CreatePostBlue.copy(alpha = 0.35f)
                 ),
-                shape = RoundedCornerShape(20.dp)
+                shape = RoundedCornerShape(22.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
             ) {
                 if (publishing) {
                     CircularProgressIndicator(
@@ -211,122 +239,316 @@ fun CreatePostScreen(
             }
         }
 
+        // Contenu
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp)
+                .padding(horizontal = 20.dp)
+                .padding(top = 22.dp, bottom = 20.dp)
         ) {
+            // Identité du créateur
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ProfileAvatar(
                     photoURL = profilePhoto,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier
+                        .size(58.dp)
+                        .border(2.dp, CreatePostBlue, CircleShape),
                     fallbackText = displayName.take(1).uppercase()
                 )
 
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(14.dp))
 
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         displayName,
                         color = Color.White,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
+
                     if (username.isNotBlank()) {
                         Text(
                             username,
                             color = CreatePostMuted,
-                            style = MaterialTheme.typography.bodySmall
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = CreatePostCard
+                ) {
+                    Text(
+                        "Public",
+                        color = CreatePostMuted,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(
+                            horizontal = 14.dp,
+                            vertical = 8.dp
+                        )
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+
+            // Zone de rédaction
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 250.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(CreatePostCard)
+                    .border(
+                        1.dp,
+                        CreatePostBlue.copy(alpha = 0.35f),
+                        RoundedCornerShape(22.dp)
+                    )
+                    .padding(20.dp)
+            ) {
+                BasicTextField(
+                    value = postText,
+                    onValueChange = {
+                        if (it.length <= 5000) postText = it
+                        error = null
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 28.dp),
+                    textStyle = TextStyle(
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        lineHeight = 27.sp
+                    ),
+                    cursorBrush = SolidColor(CreatePostBlue),
+                    enabled = !publishing,
+                    decorationBox = { innerTextField ->
+                        Box {
+                            if (postText.isEmpty()) {
+                                Text(
+                                    "Quoi de neuf ?",
+                                    color = CreatePostMuted,
+                                    fontSize = 19.sp
+                                )
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
+
+                Text(
+                    "${postText.length}/5000",
+                    color = CreatePostMuted,
+                    fontSize = 11.sp,
+                    modifier = Modifier.align(Alignment.BottomEnd)
+                )
+            }
+
+            // Aperçu de la photo
+            selectedBitmap?.let { bitmap ->
+                Spacer(Modifier.height(20.dp))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(CreatePostCard)
+                ) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = "Aperçu de la publication",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 380.dp)
+                            .clip(RoundedCornerShape(22.dp)),
+                        contentScale = ContentScale.Fit
+                    )
+
+                    IconButton(
+                        onClick = {
+                            selectedBitmap = null
+                            photoBase64 = null
+                        },
+                        enabled = !publishing,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp)
+                            .size(36.dp)
+                            .background(
+                                CreatePostBlack.copy(alpha = 0.8f),
+                                CircleShape
+                            )
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Retirer la photo",
+                            tint = Color.White
                         )
                     }
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
-
-            OutlinedTextField(
-                value = postText,
-                onValueChange = {
-                    if (it.length <= 5000) postText = it
-                    error = null
-                },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = {
-                    Text(
-                        "Quoi de neuf ?",
-                        color = CreatePostMuted
-                    )
-                },
-                minLines = 5,
-                maxLines = 12,
-                enabled = !publishing,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    focusedBorderColor = CreatePostBlue,
-                    unfocusedBorderColor = CreatePostMuted,
-                    cursorColor = CreatePostBlue
-                )
-            )
-
-            selectedBitmap?.let { bitmap ->
-                Spacer(Modifier.height(16.dp))
-
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
-                    contentDescription = "Aperçu de la publication",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 360.dp),
-                    contentScale = ContentScale.Fit
-                )
-
-                TextButton(
-                    onClick = {
-                        selectedBitmap = null
-                        photoBase64 = null
-                    },
-                    enabled = !publishing
-                ) {
-                    Text("Retirer la photo", color = CreatePostMuted)
-                }
-            }
-
+            // Erreurs
             error?.let {
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(14.dp))
                 Text(
                     it,
-                    color = Color(0xFFFF6B6B)
+                    color = CreatePostBlue,
+                    fontSize = 13.sp
                 )
             }
 
-            Spacer(Modifier.height(16.dp))
+            if (selectingPhoto) {
+                Spacer(Modifier.height(16.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = CreatePostBlue,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "Préparation de la photo...",
+                        color = CreatePostMuted,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
 
-            OutlinedButton(
-                onClick = { photoPicker.launch("image/*") },
-                enabled = !publishing && !selectingPhoto,
+        // Barre d'outils
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(CreatePostBlack)
+                .border(
+                    width = 0.5.dp,
+                    color = CreatePostMuted.copy(alpha = 0.25f)
+                )
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = CreatePostBlue
-                )
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    if (selectingPhoto) "Chargement de la photo..."
-                    else "Ajouter une photo"
-                )
-            }
+                // Photo
+                PostToolbarButton(
+                    onClick = { photoPicker.launch("image/*") },
+                    enabled = !publishing && !selectingPhoto,
+                    contentDescription = "Ajouter une photo",
+                    tint = CreatePostBlue
+                ) {
+                    Icon(
+                        Icons.Default.Image,
+                        contentDescription = null,
+                        modifier = Modifier.size(25.dp)
+                    )
+                }
 
-            Text(
-                "${postText.length}/5000",
-                color = CreatePostMuted,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .padding(top = 8.dp)
+                // Emojis
+                Box {
+                    PostToolbarButton(
+                        onClick = { emojiMenuExpanded = true },
+                        enabled = !publishing,
+                        contentDescription = "Ajouter un emoji",
+                        tint = Color.White
+                    ) {
+                        Icon(
+                            Icons.Default.SentimentSatisfiedAlt,
+                            contentDescription = null,
+                            modifier = Modifier.size(25.dp)
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = emojiMenuExpanded,
+                        onDismissRequest = { emojiMenuExpanded = false },
+                        containerColor = CreatePostCard
+                    ) {
+                        listOf("😀", "😂", "❤️", "🔥", "👏", "😍", "🎉", "💙").forEach { emoji ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(emoji, fontSize = 23.sp)
+                                },
+                                onClick = {
+                                    appendToPost(emoji)
+                                    emojiMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // Mention
+                PostToolbarButton(
+                    onClick = { appendToPost("@") },
+                    enabled = !publishing,
+                    contentDescription = "Mentionner quelqu'un",
+                    tint = Color.White
+                ) {
+                    Icon(
+                        Icons.Default.AlternateEmail,
+                        contentDescription = null,
+                        modifier = Modifier.size(25.dp)
+                    )
+                }
+
+                // Hashtag
+                PostToolbarButton(
+                    onClick = { appendToPost("#") },
+                    enabled = !publishing,
+                    contentDescription = "Ajouter un hashtag",
+                    tint = Color.White
+                ) {
+                    Icon(
+                        Icons.Default.Tag,
+                        contentDescription = null,
+                        modifier = Modifier.size(25.dp)
+                    )
+                }
+
+                // Localisation à compléter
+                PostToolbarButton(
+                    onClick = { appendToPost("📍 ") },
+                    enabled = !publishing,
+                    contentDescription = "Ajouter une localisation",
+                    tint = CreatePostBlue
+                ) {
+                    Icon(
+                        Icons.Default.LocationOn,
+                        contentDescription = null,
+                        modifier = Modifier.size(25.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PostToolbarButton(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    contentDescription: String,
+    tint: Color,
+    content: @Composable () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(48.dp)
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides tint.copy(
+                alpha = if (enabled) 1f else 0.35f
             )
+        ) {
+            content()
         }
     }
 }
