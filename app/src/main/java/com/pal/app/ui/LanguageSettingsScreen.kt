@@ -49,15 +49,9 @@ private val LanguageMuted = Color(0xFF8C929D)
 fun LanguageSettingsScreen(
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
-    val languagePrefs = remember {
-        context.getSharedPreferences("pal_language_settings", android.content.Context.MODE_PRIVATE)
-    }
     var selectedTag by remember {
         mutableStateOf(
-            languagePrefs.getString("language_tag", null)
-                ?: AppCompatDelegate.getApplicationLocales().get(0)?.language
-                ?: "en"
+            AppCompatDelegate.getApplicationLocales().get(0)?.language ?: "en"
         )
     }
 
@@ -111,7 +105,6 @@ fun LanguageSettingsScreen(
                         .fillMaxWidth()
                         .clickable {
                             selectedTag = language.tag
-                            languagePrefs.edit().putString("language_tag", language.tag).apply()
                             AppCompatDelegate.setApplicationLocales(
                                 LocaleListCompat.forLanguageTags(language.tag)
                             )

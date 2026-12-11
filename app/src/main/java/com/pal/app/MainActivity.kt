@@ -32,18 +32,7 @@ class MainActivity : AppCompatActivity() {
 
         SessionManager.initialize(applicationContext)
 
-        val languagePrefs = getSharedPreferences("pal_language_settings", MODE_PRIVATE)
-        val savedLanguage = languagePrefs.getString("language_tag", null)
-        val currentLanguage = AppCompatDelegate.getApplicationLocales().get(0)?.language
-
-        if (!savedLanguage.isNullOrBlank()) {
-            if (savedLanguage != currentLanguage) {
-                AppCompatDelegate.setApplicationLocales(
-                    LocaleListCompat.forLanguageTags(savedLanguage)
-                )
-            }
-        } else if (AppCompatDelegate.getApplicationLocales().isEmpty) {
-            languagePrefs.edit().putString("language_tag", "en").apply()
+        if (AppCompatDelegate.getApplicationLocales().isEmpty) {
             AppCompatDelegate.setApplicationLocales(
                 LocaleListCompat.forLanguageTags("en")
             )
