@@ -1,7 +1,6 @@
 package com.pal.app.ui
 
-import com.pal.app.R
-
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,11 +13,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.os.LocaleListCompat
+import com.pal.app.data.ProfileRepository
+import kotlinx.coroutines.launch
 
 private data class AppLanguage(
     val name: String,
@@ -48,12 +49,22 @@ private val LanguageMuted = Color(0xFF8C929D)
 fun LanguageSettingsScreen(
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val preferences = remember {
+        context.getSharedPreferences("pal_language_settings", android.content.Context.MODE_PRIVATE)
+    }
+
     var selectedTag by remember {
         mutableStateOf(
             AppCompatDelegate.getApplicationLocales()
-                .get(0)?.language ?: "en"
+                .get(0)?.language
+                ?: preferences.getString("language_tag", "en")
+                ?: "en"
         )
     }
+
+    var saving by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -70,7 +81,7 @@ fun LanguageSettingsScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.Default.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
+                    contentDescription = "Back",
                     tint = Color.White
                 )
             }
@@ -78,7 +89,7 @@ fun LanguageSettingsScreen(
             Spacer(Modifier.width(8.dp))
 
             Text(
-                stringResource(R.string.language_title),
+                "Language",
                 color = Color.White,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
@@ -86,7 +97,7 @@ fun LanguageSettingsScreen(
         }
 
         Text(
-            stringResource(R.string.choose_your_language),
+            "Choose your language",
             color = LanguageMuted,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
@@ -103,11 +114,43 @@ fun LanguageSettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            selectedTag = language.tag
-                            AppCompatDelegate.setApplicationLocales(
-                                LocaleListCompat.forLanguageTags(language.tag)
-                            )
+                        .clickable(enabled = !saving) {
+                            if (selectedTag != language.tag) {
+                                selectedTag = language.tag
+
+                                preferences.edit()
+                                    .putString("language_tag", language.tag)
+                                    .apply()
+
+                                AppCompatDelegate.setApplicationLocales(
+                                    LocaleListCompat.forLanguageTags(language.tag)
+                                )
+
+                                scope.launch {
+                                    saving = true
+                                    try {
+                                        val result = ProfileRepository.updateLanguage(language.tag)
+
+                                        if (!result.success) {
+                                            Toast.makeText(
+                                                context,
+                                                result.message.ifBlank {
+                                                    "Unable to synchronize language with server."
+                                                },
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        }
+                                    } catch (_: Exception) {
+                                        Toast.makeText(
+                                            context,
+                                            "Language saved locally. Server synchronization failed.",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    } finally {
+                                        saving = false
+                                    }
+                                }
+                            }
                         }
                         .padding(vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -138,6 +181,15 @@ fun LanguageSettingsScreen(
                     HorizontalDivider(color = Color(0xFF20242B))
                 }
             }
+        }
+
+        if (saving) {
+            CircularProgressIndicator(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = 18.dp),
+                color = LanguageBlue
+            )
         }
     }
 }

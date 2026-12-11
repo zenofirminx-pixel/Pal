@@ -1,9 +1,9 @@
 package com.pal.app
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
@@ -18,8 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.pal.app.R
 import com.pal.app.data.AuthRepository
+import com.pal.app.data.ProfileRepository
 import com.pal.app.network.SessionManager
 import com.pal.app.ui.LoginScreen
 import com.pal.app.ui.LoginInformationScreen
@@ -54,13 +54,44 @@ private fun PalApp() {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
+    val languagePreferences = remember {
+        context.getSharedPreferences(
+            "pal_language_settings",
+            android.content.Context.MODE_PRIVATE
+        )
+    }
+
     LaunchedEffect(Unit) {
         if (SessionManager.hasSession()) {
             try {
                 val result = AuthRepository.currentUser()
                 authenticated = result.success && result.user != null
 
-                if (!authenticated) {
+                if (authenticated) {
+                    try {
+                        val profileResult = ProfileRepository.getProfile()
+                        val serverLanguage = profileResult.profile
+                            ?.optString("language")
+                            ?.takeIf { it.matches(Regex("^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$")) }
+
+                        if (profileResult.success && serverLanguage != null) {
+                            languagePreferences.edit()
+                                .putString("language_tag", serverLanguage)
+                                .apply()
+
+                            AppCompatDelegate.setApplicationLocales(
+                                LocaleListCompat.forLanguageTags(serverLanguage)
+                            )
+                        }
+                    } catch (_: Exception) {
+                        val cachedLanguage = languagePreferences
+                            .getString("language_tag", "en") ?: "en"
+
+                        AppCompatDelegate.setApplicationLocales(
+                            LocaleListCompat.forLanguageTags(cachedLanguage)
+                        )
+                    }
+                } else {
                     SessionManager.clear()
                 }
             } catch (_: Exception) {
@@ -121,6 +152,26 @@ private fun PalApp() {
             LoginScreen(
                 onAuthenticated = {
                     authenticated = true
+                    scope.launch {
+                        try {
+                            val profileResult = ProfileRepository.getProfile()
+                            val serverLanguage = profileResult.profile
+                                ?.optString("language")
+                                ?.takeIf { it.matches(Regex("^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$")) }
+
+                            if (profileResult.success && serverLanguage != null) {
+                                languagePreferences.edit()
+                                    .putString("language_tag", serverLanguage)
+                                    .apply()
+
+                                AppCompatDelegate.setApplicationLocales(
+                                    LocaleListCompat.forLanguageTags(serverLanguage)
+                                )
+                            }
+                        } catch (_: Exception) {
+                            // Keep the locally saved language if the server is unavailable.
+                        }
+                    }
                 },
                 onLearnMore = {
                     showLoginInfo = true

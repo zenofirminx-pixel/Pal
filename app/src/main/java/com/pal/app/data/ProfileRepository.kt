@@ -49,6 +49,12 @@ object ProfileRepository {
         result(ApiClient.patch("/api/profile", body))
     }
 
+    suspend fun updateLanguage(language: String): ProfileResult =
+        withContext(Dispatchers.IO) {
+            val body = JSONObject().put("language", language)
+            result(ApiClient.patch("/api/profile", body))
+        }
+
     suspend fun uploadAvatar(imageBase64: String): ProfileResult =
         withContext(Dispatchers.IO) {
 
