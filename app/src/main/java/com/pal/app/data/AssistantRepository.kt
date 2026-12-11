@@ -8,13 +8,13 @@ import org.json.JSONObject
 
 object AssistantRepository {
 
-    suspend fun sendMessage(message: String): String =
+    suspend fun sendMessage(message: String, language: String): String =
         withContext(Dispatchers.IO) {
 
             val body = JSONObject()
                 .put("message", message)
                 .put("history", JSONArray())
-                .put("language", "fr")
+                .put("language", language)
 
             val response = ApiClient.post(
                 "/api/assistant/chat",
