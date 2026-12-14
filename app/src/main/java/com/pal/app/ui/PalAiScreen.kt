@@ -1,5 +1,11 @@
 package com.pal.app.ui
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
@@ -22,6 +30,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pal.app.data.AssistantRepository
+import com.pal.app.data.AiAttachment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import com.pal.app.ui.components.AiMarkdownContent
 import kotlinx.coroutines.launch
 
@@ -54,6 +66,43 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+
+    var selectedAttachment by remember { mutableStateOf<AiAttachment?>(null) }
+    var attachmentMenuExpanded by remember { mutableStateOf(false) }
+
+    val imagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    selectedAttachment = withContext(Dispatchers.IO) {
+                        readAiAttachment(context, uri, true)
+                    }
+                    error = null
+                } catch (e: Exception) {
+                    error = e.message ?: "Impossible de lire cette image."
+                }
+            }
+        }
+    }
+
+    val documentPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    selectedAttachment = withContext(Dispatchers.IO) {
+                        readAiAttachment(context, uri, false)
+                    }
+                    error = null
+                } catch (e: Exception) {
+                    error = e.message ?: "Impossible de lire ce document."
+                }
+            }
+        }
+    }
 
     val selectedLanguage = remember(context) {
         context.getSharedPreferences(
@@ -223,6 +272,40 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
             )
         }
 
+        selectedAttachment?.let { attachment ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(AiCard)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.AttachFile,
+                    contentDescription = null,
+                    tint = AiBlue
+                )
+                Text(
+                    attachment.name,
+                    color = Color.White,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp),
+                    maxLines = 1
+                )
+                IconButton(
+                    onClick = { selectedAttachment = null },
+                    enabled = !sending
+                ) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Retirer le fichier",
+                        tint = Color.Gray
+                    )
+                }
+            }
+        }
+
         Row(
             Modifier
                 .fillMaxWidth()
@@ -232,13 +315,51 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Box {
+                IconButton(
+                    enabled = !sending && !loadingHistory,
+                    onClick = { attachmentMenuExpanded = true }
+                ) {
+                    Icon(
+                        Icons.Default.AttachFile,
+                        contentDescription = "Ajouter une pièce jointe",
+                        tint = AiBlue
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = attachmentMenuExpanded,
+                    onDismissRequest = { attachmentMenuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Image") },
+                        onClick = {
+                            attachmentMenuExpanded = false
+                            imagePicker.launch("image/*")
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Document") },
+                        onClick = {
+                            attachmentMenuExpanded = false
+                            documentPicker.launch(
+                                arrayOf(
+                                    "application/pdf",
+                                    "text/plain",
+                                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                )
+                            )
+                        }
+                    )
+                }
+            }
 
             BasicTextField(
                 value = input,
                 onValueChange = { input = it },
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                    .padding(horizontal = 8.dp, vertical = 12.dp),
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     color = Color.White
@@ -257,35 +378,41 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
             )
 
             IconButton(
-                enabled = !sending && !loadingHistory && input.isNotBlank(),
+                enabled = !sending &&
+                    !loadingHistory &&
+                    (input.isNotBlank() || selectedAttachment != null),
                 onClick = {
+                    val attachment = selectedAttachment
+                    val message = input.trim().ifBlank {
+                        attachment?.let { "Analyse ce fichier : ${it.name}" }.orEmpty()
+                    }
 
-                    val message = input.trim()
+                    if (message.isNotBlank()) {
+                        val displayMessage = buildString {
+                            attachment?.let { append("📎 ${it.name}") }
+                            if (input.isNotBlank()) {
+                                if (isNotEmpty()) append("\n")
+                                append(input.trim())
+                            }
+                        }
 
-                    if (message.isNotEmpty()) {
-
-                        messages = messages + AiMessage(
-                            true,
-                            message
-                        )
-
+                        messages = messages + AiMessage(true, displayMessage)
                         input = ""
+                        selectedAttachment = null
                         error = null
                         sending = true
 
                         scope.launch {
                             try {
-                                val reply =
-                                    AssistantRepository.sendMessage(message, selectedLanguage)
-
-                                messages = messages + AiMessage(
-                                    false,
-                                    reply
+                                val reply = AssistantRepository.sendMessage(
+                                    message,
+                                    selectedLanguage,
+                                    attachment
                                 )
 
+                                messages = messages + AiMessage(false, reply)
                             } catch (e: Exception) {
-                                error = e.message
-                                    ?: "Une erreur est survenue."
+                                error = e.message ?: "Une erreur est survenue."
                             } finally {
                                 sending = false
                             }
@@ -301,4 +428,117 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
             }
         }
     }
+}
+
+private fun readAiAttachment(
+    context: android.content.Context,
+    uri: Uri,
+    isImage: Boolean
+): AiAttachment {
+    val resolver = context.contentResolver
+
+    val name = resolver.query(uri, null, null, null, null)?.use { cursor ->
+        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+    } ?: "document"
+
+    val mime = resolver.getType(uri) ?: "application/octet-stream"
+
+    if (isImage) {
+        require(mime.startsWith("image/")) {
+            "Ce fichier n'est pas une image valide."
+        }
+
+        val bounds = BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+        }
+
+        resolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, bounds)
+        } ?: throw IllegalStateException("Impossible de lire l'image.")
+
+        require(bounds.outWidth > 0 && bounds.outHeight > 0) {
+            "Image invalide."
+        }
+
+        var sample = 1
+        while (bounds.outWidth / sample > 1600 ||
+            bounds.outHeight / sample > 1600
+        ) {
+            sample *= 2
+        }
+
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+        }
+
+        val bitmap = resolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, options)
+        } ?: throw IllegalStateException("Impossible de décoder l'image.")
+
+        try {
+            val output = ByteArrayOutputStream()
+            var quality = 85
+
+            do {
+                output.reset()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                quality -= 10
+            } while (output.size() > 1_500_000 && quality >= 45)
+
+            val bytes = output.toByteArray()
+
+            require(bytes.size <= 1_500_000) {
+                "Cette image est trop volumineuse après compression."
+            }
+
+            return AiAttachment(
+                name = name.substringBeforeLast(".", name) + ".jpg",
+                mimeType = "image/jpeg",
+                type = "image",
+                bytes = bytes
+            )
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    val supported = mime in setOf(
+        "application/pdf",
+        "text/plain",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    )
+
+    require(supported) {
+        "Format non accepté. Choisis un PDF, TXT ou DOCX."
+    }
+
+    val bytes = resolver.openInputStream(uri)?.use { input ->
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        val maxSize = 3 * 1024 * 1024
+        var total = 0
+        var count: Int
+
+        while (input.read(buffer).also { count = it } != -1) {
+            total += count
+            require(total <= maxSize) {
+                "Le document dépasse la limite de 3 Mo."
+            }
+            output.write(buffer, 0, count)
+        }
+
+        output.toByteArray()
+    } ?: throw IllegalStateException("Impossible de lire le document.")
+
+    require(bytes.isNotEmpty()) {
+        "Ce document est vide."
+    }
+
+    return AiAttachment(
+        name = name,
+        mimeType = mime,
+        type = "document",
+        bytes = bytes
+    )
 }
