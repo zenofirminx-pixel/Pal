@@ -151,25 +151,22 @@ fun MessagesScreen(
                             .padding(15.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            Modifier
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(
+                                com.pal.app.R.drawable.sora_logo
+                            ),
+                            contentDescription = "Sora",
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier
                                 .size(50.dp)
                                 .clip(CircleShape)
-                                .background(MsgBlue),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "AI",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                        )
 
                         Spacer(Modifier.width(13.dp))
 
                         Column(Modifier.weight(1f)) {
                             Text(
-                                "Pal AI",
+                                "Sora",
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
                             )

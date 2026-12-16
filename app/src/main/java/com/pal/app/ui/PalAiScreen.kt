@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pal.app.data.AssistantRepository
@@ -42,7 +44,8 @@ private val AiCard = Color(0xFF0D1015)
 
 private data class AiMessage(
     val fromUser: Boolean,
-    val text: String
+    val text: String,
+    val attachment: AiAttachment? = null
 )
 
 @Composable
@@ -53,7 +56,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
             listOf(
                 AiMessage(
                     false,
-                    "Bonjour ! Je suis Pal AI. Comment puis-je t'aider aujourd'hui ?"
+                    "Bonjour ! Je suis Sora. Comment puis-je t'aider aujourd'hui ?"
                 )
             )
         )
@@ -152,25 +155,22 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                 )
             }
 
-            Box(
-                Modifier
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(
+                    com.pal.app.R.drawable.sora_logo
+                ),
+                contentDescription = "Sora",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
                     .size(45.dp)
                     .clip(CircleShape)
-                    .background(AiBlue),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.AutoAwesome,
-                    contentDescription = "Pal AI",
-                    tint = Color.White
-                )
-            }
+            )
 
             Spacer(Modifier.width(12.dp))
 
             Column {
                 Text(
-                    "Pal AI",
+                    "Sora",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleLarge
@@ -227,17 +227,26 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                         modifier = Modifier.widthIn(max = 310.dp)
                     ) {
 
-                        if (message.fromUser) {
-                            Text(
-                                message.text,
-                                color = Color.White,
-                                modifier = Modifier.padding(14.dp)
-                            )
-                        } else {
-                            AiMarkdownContent(
-                                content = message.text,
-                                modifier = Modifier.padding(14.dp)
-                            )
+                        Column(
+                            Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            message.attachment?.let { attachment ->
+                                AiAttachmentPreview(attachment)
+                            }
+
+                            if (message.text.isNotBlank()) {
+                                if (message.fromUser) {
+                                    Text(
+                                        message.text,
+                                        color = Color.White
+                                    )
+                                } else {
+                                    AiMarkdownContent(
+                                        content = message.text
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -256,7 +265,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
             if (sending) {
                 item {
                     Text(
-                        "Pal AI réfléchit...",
+                        "Sora réfléchit...",
                         color = AiBlue,
                         modifier = Modifier.padding(8.dp)
                     )
@@ -368,7 +377,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                     Box {
                         if (input.isEmpty()) {
                             Text(
-                                "Écris à Pal AI...",
+                                "Écris à Sora...",
                                 color = Color.Gray
                             )
                         }
@@ -388,15 +397,13 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                     }
 
                     if (message.isNotBlank()) {
-                        val displayMessage = buildString {
-                            attachment?.let { append("📎 ${it.name}") }
-                            if (input.isNotBlank()) {
-                                if (isNotEmpty()) append("\n")
-                                append(input.trim())
-                            }
-                        }
+                        val displayMessage = input.trim()
 
-                        messages = messages + AiMessage(true, displayMessage)
+                        messages = messages + AiMessage(
+                            fromUser = true,
+                            text = displayMessage,
+                            attachment = attachment
+                        )
                         input = ""
                         selectedAttachment = null
                         error = null
@@ -425,6 +432,63 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                     contentDescription = "Envoyer",
                     tint = AiBlue
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiAttachmentPreview(attachment: AiAttachment) {
+    if (attachment.type == "image") {
+        val bitmap = remember(attachment) {
+            BitmapFactory.decodeByteArray(
+                attachment.bytes,
+                0,
+                attachment.bytes.size
+            )
+        }
+
+        bitmap?.let {
+            androidx.compose.foundation.Image(
+                bitmap = it.asImageBitmap(),
+                contentDescription = attachment.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 230.dp)
+                    .clip(RoundedCornerShape(12.dp))
+            )
+        }
+    } else {
+        Surface(
+            color = Color(0xFF171D27),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.AttachFile,
+                    contentDescription = "Document",
+                    tint = AiBlue,
+                    modifier = Modifier.size(26.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(
+                        attachment.name,
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2
+                    )
+                    Text(
+                        attachment.mimeType,
+                        color = Color.LightGray,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
             }
         }
     }
