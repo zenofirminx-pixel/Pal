@@ -1,5 +1,7 @@
 package com.pal.app.ui
 
+import com.pal.app.R
+import com.pal.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -61,11 +63,11 @@ fun SearchScreen(onOpenProfile: (String) -> Unit = {}, onOpenChat: (JSONObject) 
             } else {
                 error = response.optString(
                     "message",
-                    "La recherche a échoué."
+                    tr(R.string.err_search)
                 )
             }
         } catch (e: Exception) {
-            error = e.message ?: "Erreur de connexion."
+            error = e.message ?: tr(R.string.err_connection)
         }
 
         loading = false
@@ -78,7 +80,7 @@ fun SearchScreen(onOpenProfile: (String) -> Unit = {}, onOpenChat: (JSONObject) 
             .padding(horizontal = 16.dp)
     ) {
         Text(
-            "Recherche",
+            tr(R.string.search),
             color = Color.White,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
@@ -112,7 +114,7 @@ fun SearchScreen(onOpenProfile: (String) -> Unit = {}, onOpenChat: (JSONObject) 
                     Box {
                         if (query.isEmpty()) {
                             Text(
-                                "Nom ou nom d'utilisateur...",
+                                tr(R.string.search_hint),
                                 color = Color(0xFF777F8C)
                             )
                         }
@@ -124,7 +126,7 @@ fun SearchScreen(onOpenProfile: (String) -> Unit = {}, onOpenChat: (JSONObject) 
             TextButton(
                 onClick = { scope.launch { searchUsers() } }
             ) {
-                Text("Chercher", color = SearchBlue)
+                Text(tr(R.string.search_action), color = SearchBlue)
             }
         }
 
@@ -142,7 +144,7 @@ fun SearchScreen(onOpenProfile: (String) -> Unit = {}, onOpenChat: (JSONObject) 
 
             error != null -> {
                 Text(
-                    error ?: "Erreur inconnue.",
+                    error ?: tr(R.string.err_unknown),
                     color = Color(0xFFFF7777),
                     modifier = Modifier.padding(12.dp)
                 )
@@ -150,14 +152,14 @@ fun SearchScreen(onOpenProfile: (String) -> Unit = {}, onOpenChat: (JSONObject) 
 
             !searched -> {
                 Text(
-                    "Recherche des personnes sur Pal.",
+                    tr(R.string.find_people),
                     color = Color(0xFF8C929D)
                 )
             }
 
             users.isEmpty() -> {
                 Text(
-                    "Aucun utilisateur trouvé.",
+                    tr(R.string.no_users),
                     color = Color(0xFF8C929D)
                 )
             }
@@ -195,7 +197,7 @@ private fun SearchUserItem(
     val firstName = user.optString("firstName")
     val lastName = user.optString("lastName")
     val fullName = "$firstName $lastName".trim()
-        .ifBlank { user.optString("username", "Utilisateur Pal") }
+        .ifBlank { user.optString("username", tr(R.string.pal_user)) }
     val username = user.optString("username")
 
     Card(
@@ -232,7 +234,7 @@ private fun SearchUserItem(
                     }
                     if (user.optBoolean("verified")) {
                         Text(
-                            "Compte vérifié",
+                            tr(R.string.verified),
                             color = SearchBlue,
                             style = MaterialTheme.typography.labelSmall
                         )
@@ -257,11 +259,11 @@ private fun SearchUserItem(
                                         } else {
                                             message = result.optString(
                                                 "message",
-                                                "Demande impossible."
+                                                tr(R.string.err_request_short)
                                             )
                                         }
                                     } catch (e: Exception) {
-                                        message = e.message ?: "Erreur de connexion."
+                                        message = e.message ?: tr(R.string.err_connection)
                                     }
                                     sending = false
                                 }
@@ -281,7 +283,7 @@ private fun SearchUserItem(
                                     strokeWidth = 2.dp
                                 )
                             } else {
-                                Text("Ajouter comme ami")
+                                Text(tr(R.string.add_friend))
                             }
                         }
                     }
@@ -297,13 +299,13 @@ private fun SearchUserItem(
                                 vertical = 8.dp
                             )
                         ) {
-                            Text("Chat")
+                            Text(tr(R.string.chat))
                         }
                     }
 
                     else -> {
                         Text(
-                            "Indisponible",
+                            tr(R.string.unavailable),
                             color = Color(0xFF8C929D),
                             style = MaterialTheme.typography.labelMedium
                         )

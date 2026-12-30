@@ -1,5 +1,10 @@
 package com.pal.app.ui
 
+import com.pal.app.AppStrings
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.pal.app.R
+import com.pal.app.tr
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
@@ -32,12 +37,7 @@ private val appLanguages = listOf(
     AppLanguage("French", "Français", "fr"),
     AppLanguage("Spanish", "Español", "es"),
     AppLanguage("Portuguese", "Português", "pt"),
-    AppLanguage("Arabic", "العربية", "ar"),
-    AppLanguage("Chinese", "中文", "zh"),
-    AppLanguage("German", "Deutsch", "de"),
-    AppLanguage("Swahili", "Kiswahili", "sw"),
-    AppLanguage("Japanese", "日本語", "ja"),
-    AppLanguage("Russian", "Русский", "ru")
+    AppLanguage("Swahili", "Kiswahili", "sw")
 )
 
 private val LanguageBlue = Color(0xFF087BFF)
@@ -51,18 +51,9 @@ fun LanguageSettingsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val preferences = remember {
-        context.getSharedPreferences("pal_language_settings", android.content.Context.MODE_PRIVATE)
-    }
-
-    var selectedTag by remember {
-        mutableStateOf(
-            AppCompatDelegate.getApplicationLocales()
-                .get(0)?.language
-                ?: preferences.getString("language_tag", "en")
-                ?: "en"
-        )
-    }
+    // An empty tag means "follow the phone language".
+    val selectedTag = AppCompatDelegate.getApplicationLocales().get(0)?.language ?: ""
+    val options = listOf(AppLanguage("", tr(R.string.system_default), "")) + appLanguages
 
     var saving by remember { mutableStateOf(false) }
 
@@ -70,6 +61,7 @@ fun LanguageSettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LanguageBlack)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
     ) {
         Row(
@@ -81,7 +73,7 @@ fun LanguageSettingsScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.Default.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = tr(R.string.back_en),
                     tint = Color.White
                 )
             }
@@ -89,7 +81,7 @@ fun LanguageSettingsScreen(
             Spacer(Modifier.width(8.dp))
 
             Text(
-                "Language",
+                tr(R.string.language),
                 color = Color.White,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
@@ -97,7 +89,7 @@ fun LanguageSettingsScreen(
         }
 
         Text(
-            "Choose your language",
+            tr(R.string.choose_language_title),
             color = LanguageMuted,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
@@ -110,32 +102,29 @@ fun LanguageSettingsScreen(
                 .background(LanguageCard, RoundedCornerShape(18.dp))
                 .padding(horizontal = 16.dp)
         ) {
-            appLanguages.forEachIndexed { index, language ->
+            options.forEachIndexed { index, language ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(enabled = !saving) {
                             if (selectedTag != language.tag) {
-                                selectedTag = language.tag
-
-                                preferences.edit()
-                                    .putString("language_tag", language.tag)
-                                    .apply()
-
                                 AppCompatDelegate.setApplicationLocales(
-                                    LocaleListCompat.forLanguageTags(language.tag)
+                                    if (language.tag.isEmpty()) LocaleListCompat.getEmptyLocaleList()
+                                    else LocaleListCompat.forLanguageTags(language.tag)
                                 )
 
                                 scope.launch {
                                     saving = true
                                     try {
-                                        val result = ProfileRepository.updateLanguage(language.tag)
+                                        val result = ProfileRepository.updateLanguage(
+                                            language.tag.ifEmpty { AppStrings.language }
+                                        )
 
                                         if (!result.success) {
                                             Toast.makeText(
                                                 context,
                                                 result.message.ifBlank {
-                                                    "Unable to synchronize language with server."
+                                                    tr(R.string.err_sync)
                                                 },
                                                 Toast.LENGTH_LONG
                                             ).show()
@@ -143,7 +132,7 @@ fun LanguageSettingsScreen(
                                     } catch (_: Exception) {
                                         Toast.makeText(
                                             context,
-                                            "Language saved locally. Server synchronization failed.",
+                                            tr(R.string.err_sync_local),
                                             Toast.LENGTH_LONG
                                         ).show()
                                     } finally {
@@ -161,7 +150,7 @@ fun LanguageSettingsScreen(
                             color = Color.White,
                             fontWeight = FontWeight.SemiBold
                         )
-                        Text(
+                        if (language.name.isNotEmpty()) Text(
                             language.name,
                             color = LanguageMuted,
                             style = MaterialTheme.typography.bodySmall
@@ -171,13 +160,13 @@ fun LanguageSettingsScreen(
                     if (selectedTag == language.tag) {
                         Icon(
                             Icons.Default.Check,
-                            contentDescription = "Selected",
+                            contentDescription = tr(R.string.selected),
                             tint = LanguageBlue
                         )
                     }
                 }
 
-                if (index != appLanguages.lastIndex) {
+                if (index != options.lastIndex) {
                     HorizontalDivider(color = Color(0xFF20242B))
                 }
             }

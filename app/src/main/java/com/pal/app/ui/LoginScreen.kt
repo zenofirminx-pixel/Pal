@@ -1,5 +1,7 @@
 package com.pal.app.ui
 
+import com.pal.app.R
+import com.pal.app.tr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -63,10 +65,10 @@ fun LoginScreen(
 
         Text(
             text = when {
-                accountVerification -> "Vérification de ton compte"
-                twoFactor -> "Vérification de sécurité"
-                registering -> "Rejoindre Pal"
-                else -> "Connexion au réseau Pal"
+                accountVerification -> tr(R.string.verify_account)
+                twoFactor -> tr(R.string.security_check)
+                registering -> tr(R.string.join_pal)
+                else -> tr(R.string.signin_pal)
             },
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
@@ -77,9 +79,7 @@ fun LoginScreen(
 
         if (accountVerification) {
             Text(
-                text = "Pour terminer la création de ton compte, " +
-                    "confirme ton mot de passe. Cette vérification " +
-                    "temporaire permet d'activer ton compte Pal.",
+                text = tr(R.string.finish_signup),
                 color = Color.LightGray,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -89,7 +89,7 @@ fun LoginScreen(
             OutlinedTextField(
                 value = verificationPassword,
                 onValueChange = { verificationPassword = it },
-                label = { Text("Confirme ton mot de passe") },
+                label = { Text(tr(R.string.confirm_password)) },
                 visualTransformation = if (showVerificationPassword) {
                     androidx.compose.ui.text.input.VisualTransformation.None
                 } else {
@@ -102,8 +102,8 @@ fun LoginScreen(
                         Icon(
                             imageVector = if (showVerificationPassword) Icons.Filled.VisibilityOff
                             else Icons.Filled.Visibility,
-                            contentDescription = if (showVerificationPassword) "Masquer le mot de passe"
-                            else "Afficher le mot de passe",
+                            contentDescription = if (showVerificationPassword) tr(R.string.hide_password)
+                            else tr(R.string.show_password),
                             tint = PalBlue
                         )
                     }
@@ -116,7 +116,7 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = firstName,
                     onValueChange = { firstName = it },
-                    label = { Text("Prénom") },
+                    label = { Text(tr(R.string.first_name)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(10.dp))
@@ -124,7 +124,7 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = lastName,
                     onValueChange = { lastName = it },
-                    label = { Text("Nom") },
+                    label = { Text(tr(R.string.last_name)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(10.dp))
@@ -132,20 +132,20 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = birthDate,
                     onValueChange = { birthDate = it },
-                    label = { Text("Date de naissance") },
-                    placeholder = { Text("AAAA-MM-JJ") },
+                    label = { Text(tr(R.string.birth_date)) },
+                    placeholder = { Text(tr(R.string.date_placeholder)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(10.dp))
 
-                Text("Genre", color = Color.White)
+                Text(tr(R.string.gender), color = Color.White)
 
                 Column(Modifier.fillMaxWidth()) {
                     listOf(
-                        "female" to "Femme",
-                        "male" to "Homme",
-                        "other" to "Autre",
-                        "prefer_not_say" to "Préfère ne pas répondre"
+                        "female" to tr(R.string.female),
+                        "male" to tr(R.string.male),
+                        "other" to tr(R.string.other),
+                        "prefer_not_say" to tr(R.string.prefer_not)
                     ).forEach { (value, label) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(
@@ -166,7 +166,7 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = code,
                     onValueChange = { code = it },
-                    label = { Text("Code de vérification ou code de récupération") },
+                    label = { Text(tr(R.string.verify_or_recovery)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -174,7 +174,7 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Adresse e-mail") },
+                    label = { Text(tr(R.string.email)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -184,7 +184,7 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Mot de passe") },
+                    label = { Text(tr(R.string.password)) },
                     visualTransformation = if (showPassword) {
                         androidx.compose.ui.text.input.VisualTransformation.None
                     } else {
@@ -197,8 +197,8 @@ fun LoginScreen(
                             Icon(
                                 imageVector = if (showPassword) Icons.Filled.VisibilityOff
                                 else Icons.Filled.Visibility,
-                                contentDescription = if (showPassword) "Masquer le mot de passe"
-                                else "Afficher le mot de passe",
+                                contentDescription = if (showPassword) tr(R.string.hide_password)
+                                else tr(R.string.show_password),
                                 tint = PalBlue
                             )
                         }
@@ -238,7 +238,7 @@ fun LoginScreen(
                                 onAuthenticated()
                             } else {
                                 message = result.message.ifBlank {
-                                    "Mot de passe incorrect ou vérification échouée."
+                                    tr(R.string.err_verify)
                                 }
                             }
                         } else {
@@ -262,7 +262,7 @@ fun LoginScreen(
 
                             if (!result.success) {
                                 message = result.message.ifBlank {
-                                    "Une erreur est survenue (HTTP ${result.httpStatus})."
+                                    tr(R.string.err_http, result.httpStatus)
                                 }
                             } else if (twoFactor) {
                                 twoFactor = false
@@ -276,17 +276,17 @@ fun LoginScreen(
                                     onAuthenticated()
                                 } else {
                                     accountVerification = true
-                                    message = "Confirme ton mot de passe pour activer ton compte."
+                                    message = tr(R.string.confirm_to_activate)
                                 }
                             } else if (registering) {
                                 registering = false
                                 accountVerification = true
                                 verificationPassword = ""
                                 password = ""
-                                message = "Compte créé. Confirme ton mot de passe pour continuer."
+                                message = tr(R.string.account_created)
                             } else if (result.twoFactorRequired) {
                                 twoFactor = true
-                                message = "Saisis ton code 2FA ou un code de récupération."
+                                message = tr(R.string.enter_2fa)
                             } else {
                                 val verified = result.user?.optBoolean(
                                     "emailVerified", false
@@ -297,12 +297,12 @@ fun LoginScreen(
                                 } else {
                                     accountVerification = true
                                     verificationPassword = ""
-                                    message = "Confirme ton mot de passe pour activer ton compte."
+                                    message = tr(R.string.confirm_to_activate)
                                 }
                             }
                         }
                     } catch (exception: Exception) {
-                        message = exception.message ?: "Impossible de contacter le serveur."
+                        message = exception.message ?: tr(R.string.err_server)
                     } finally {
                         loading = false
                     }
@@ -315,11 +315,11 @@ fun LoginScreen(
         ) {
             Text(
                 when {
-                    loading -> "Chargement..."
-                    accountVerification -> "Vérifier et continuer"
-                    twoFactor -> "Vérifier"
-                    registering -> "Créer mon compte"
-                    else -> "Se connecter"
+                    loading -> tr(R.string.loading)
+                    accountVerification -> tr(R.string.verify_continue)
+                    twoFactor -> tr(R.string.verify)
+                    registering -> tr(R.string.create_account)
+                    else -> tr(R.string.sign_in)
                 }
             )
         }
@@ -337,8 +337,8 @@ fun LoginScreen(
                 enabled = !loading && !twoFactor
             ) {
                 Text(
-                    if (registering) "Déjà inscrit ? Se connecter"
-                    else "Sign in for a new account",
+                    if (registering) tr(R.string.have_account)
+                    else tr(R.string.new_account),
                     color = PalBlue
                 )
             }
@@ -353,7 +353,7 @@ fun LoginScreen(
                 },
                 enabled = !loading
             ) {
-                Text("Retour", color = PalBlue)
+                Text(tr(R.string.back), color = PalBlue)
             }
         }
 
@@ -369,7 +369,7 @@ fun LoginScreen(
                 },
                 enabled = !loading
             ) {
-                Text("Retour à la connexion", color = PalBlue)
+                Text(tr(R.string.back_login), color = PalBlue)
             }
         }
 
@@ -380,7 +380,7 @@ fun LoginScreen(
                 onClick = onLearnMore
             ) {
                 Text(
-                    "Learn more for login",
+                    tr(R.string.learn_more),
                     color = PalBlue,
                     style = MaterialTheme.typography.labelMedium
                 )

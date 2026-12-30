@@ -1,5 +1,7 @@
 package com.pal.app.ui
 
+import com.pal.app.R
+import com.pal.app.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -52,10 +54,10 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                 gender = result.profile.optString("gender")
                 email = result.profile.optString("email")
             } else {
-                error = result.message.ifBlank { "Impossible de charger le profil." }
+                error = result.message.ifBlank { tr(R.string.err_profile_load) }
             }
         } catch (e: Exception) {
-            error = e.message ?: "Erreur de chargement."
+            error = e.message ?: tr(R.string.err_loading)
         }
         loading = false
     }
@@ -74,10 +76,10 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, "Retour", tint = Color.White)
+                Icon(Icons.Default.ArrowBack, tr(R.string.back), tint = Color.White)
             }
             Text(
-                "Modifier le profil",
+                tr(R.string.edit_profile_title),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleLarge
@@ -98,34 +100,34 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(15.dp)
             ) {
                 Text(
-                    "INFORMATIONS PERSONNELLES",
+                    tr(R.string.personal_info_header),
                     color = ProfileMuted,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
 
-                ProfileField("Prénom", firstName) { firstName = it }
-                ProfileField("Nom", lastName) { lastName = it }
-                ProfileField("Nom d'utilisateur", username) { username = it }
+                ProfileField(tr(R.string.first_name), firstName) { firstName = it }
+                ProfileField(tr(R.string.last_name), lastName) { lastName = it }
+                ProfileField(tr(R.string.username), username) { username = it }
                 ProfileField(
-                    "Date de naissance",
+                    tr(R.string.birth_date),
                     birthDate,
-                    "Format : AAAA-MM-JJ"
+                    tr(R.string.date_hint)
                 ) { birthDate = it }
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Genre", color = Color.White)
+                    Text(tr(R.string.gender), color = Color.White)
                     ExposedDropdownMenuBox(
                         expanded = genderExpanded,
                         onExpandedChange = { genderExpanded = it }
                     ) {
                         OutlinedTextField(
                             value = when (gender) {
-                                "female" -> "Femme"
-                                "male" -> "Homme"
-                                "other" -> "Autre"
-                                "prefer_not_say" -> "Préfère ne pas répondre"
-                                else -> "Non renseigné"
+                                "female" -> tr(R.string.female)
+                                "male" -> tr(R.string.male)
+                                "other" -> tr(R.string.other)
+                                "prefer_not_say" -> tr(R.string.prefer_not)
+                                else -> tr(R.string.not_set)
                             },
                             onValueChange = {},
                             readOnly = true,
@@ -145,11 +147,11 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                             onDismissRequest = { genderExpanded = false }
                         ) {
                             listOf(
-                                "Non renseigné" to "",
-                                "Femme" to "female",
-                                "Homme" to "male",
-                                "Autre" to "other",
-                                "Préfère ne pas répondre" to "prefer_not_say"
+                                tr(R.string.not_set) to "",
+                                tr(R.string.female) to "female",
+                                tr(R.string.male) to "male",
+                                tr(R.string.other) to "other",
+                                tr(R.string.prefer_not) to "prefer_not_say"
                             ).forEach { (label, value) ->
                                 DropdownMenuItem(
                                     text = { Text(label) },
@@ -164,7 +166,7 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Adresse e-mail", color = Color.White)
+                    Text(tr(R.string.email), color = Color.White)
                     OutlinedTextField(
                         value = email,
                         onValueChange = {},
@@ -173,7 +175,7 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                         colors = profileFieldColors()
                     )
                     Text(
-                        "L'adresse e-mail ne peut pas être modifiée ici.",
+                        tr(R.string.email_locked),
                         color = ProfileMuted,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -187,7 +189,7 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                     ),
                     shape = RoundedCornerShape(13.dp)
                 ) {
-                    Text("Créer un post", fontWeight = FontWeight.Bold)
+                    Text(tr(R.string.create_post), fontWeight = FontWeight.Bold)
                 }
 
                 if (error.isNotBlank()) {
@@ -201,11 +203,11 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
             Button(
                 onClick = {
                     if (firstName.isBlank() || lastName.isBlank()) {
-                        error = "Le prénom et le nom sont obligatoires."
+                        error = tr(R.string.err_names_required)
                         return@Button
                     }
                     if (!username.matches(Regex("[a-zA-Z0-9_]{3,24}"))) {
-                        error = "Le nom d'utilisateur doit contenir 3 à 24 caractères."
+                        error = tr(R.string.err_username)
                         return@Button
                     }
 
@@ -222,14 +224,14 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                                 gender
                             )
                             if (result.success) {
-                                message = "Profil enregistré avec succès."
+                                message = tr(R.string.profile_saved)
                             } else {
                                 error = result.message.ifBlank {
-                                    "Impossible d'enregistrer le profil."
+                                    tr(R.string.err_profile_save)
                                 }
                             }
                         } catch (e: Exception) {
-                            error = e.message ?: "Erreur d'enregistrement."
+                            error = e.message ?: tr(R.string.err_saving)
                         }
                         saving = false
                     }
@@ -252,7 +254,7 @@ fun ProfileEditScreen(onBack: () -> Unit, onCreatePost: () -> Unit) {
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("Enregistrer", fontWeight = FontWeight.Bold)
+                    Text(tr(R.string.save), fontWeight = FontWeight.Bold)
                 }
             }
         }

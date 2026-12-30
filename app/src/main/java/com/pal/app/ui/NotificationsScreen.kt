@@ -1,5 +1,7 @@
 package com.pal.app.ui
 
+import com.pal.app.R
+import com.pal.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -44,7 +46,7 @@ fun NotificationsScreen(
             if (!response.optBoolean("success")) {
                 error = response.optString(
                     "message",
-                    "Impossible de charger les notifications."
+                    tr(R.string.err_notifications)
                 )
             } else {
                 notifications.clear()
@@ -57,7 +59,7 @@ fun NotificationsScreen(
                 }
             }
         } catch (e: Exception) {
-            error = e.message ?: "Erreur de connexion."
+            error = e.message ?: tr(R.string.err_connection)
         }
 
         loading = false
@@ -86,7 +88,7 @@ fun NotificationsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Notifications",
+                tr(R.string.notifications),
                 color = Color.White,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
@@ -99,7 +101,7 @@ fun NotificationsScreen(
             ) {
                 Icon(
                     Icons.Default.Refresh,
-                    contentDescription = "Actualiser",
+                    contentDescription = tr(R.string.refresh),
                     tint = NotificationBlue
                 )
             }
@@ -117,14 +119,14 @@ fun NotificationsScreen(
 
             error != null && notifications.isEmpty() -> {
                 EmptyNotificationState(
-                    message = error ?: "Une erreur est survenue.",
+                    message = error ?: tr(R.string.err_generic),
                     action = { scope.launch { loadNotifications() } }
                 )
             }
 
             notifications.isEmpty() -> {
                 EmptyNotificationState(
-                    message = "Tu n'as pas encore de notifications.",
+                    message = tr(R.string.no_notifications),
                     action = { scope.launch { loadNotifications() } }
                 )
             }
@@ -175,7 +177,7 @@ fun NotificationsScreen(
                                                 )
                                             }
                                         } catch (_: Exception) {
-                                            error = "Impossible de mettre à jour cette notification."
+                                            error = tr(R.string.err_notification)
                                         }
                                     }
                                 }
@@ -202,18 +204,18 @@ private fun NotificationItem(
             it.optString("lastName")
         ).filter { part -> part.isNotBlank() }.joinToString(" ")
     }.orEmpty().ifBlank {
-        notification.optString("actorUid", "Un utilisateur")
+        notification.optString("actorUid", tr(R.string.someone))
     }
 
     val type = notification.optString("type")
 
     val message = when (type) {
-        "like" -> "$actorName a aimé une publication."
-        "comment" -> "$actorName a commenté une publication."
-        "friend_request" -> "$actorName t'a envoyé une demande d'ami."
-        "friend_accepted" -> "$actorName a accepté ta demande d'ami."
-        "message" -> "$actorName t'a envoyé un message."
-        else -> "$actorName : nouvelle activité sur Pal."
+        "like" -> tr(R.string.n_like, actorName)
+        "comment" -> tr(R.string.n_comment, actorName)
+        "friend_request" -> tr(R.string.n_request, actorName)
+        "friend_accepted" -> tr(R.string.n_accepted, actorName)
+        "message" -> tr(R.string.n_message, actorName)
+        else -> tr(R.string.n_activity, actorName)
     }
 
     Card(
@@ -280,7 +282,7 @@ private fun NotificationItem(
             } else {
                 Icon(
                     Icons.Default.Done,
-                    contentDescription = "Lue",
+                    contentDescription = tr(R.string.read),
                     tint = Color(0xFF8C929D),
                     modifier = Modifier.size(18.dp)
                 )
@@ -313,7 +315,7 @@ private fun EmptyNotificationState(
             Spacer(Modifier.height(14.dp))
 
             TextButton(onClick = action) {
-                Text("Réessayer", color = NotificationBlue)
+                Text(tr(R.string.retry), color = NotificationBlue)
             }
         }
     }

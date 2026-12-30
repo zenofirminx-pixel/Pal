@@ -1,8 +1,10 @@
 package com.pal.app.ui
 
+import com.pal.app.AppStrings
+import com.pal.app.R
+import com.pal.app.tr
 import android.content.Intent
 
-import androidx.appcompat.app.AppCompatDelegate
 
 import com.pal.app.data.models.PalStoryGroup
 import com.pal.app.data.ProfileRepository
@@ -59,7 +61,7 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
     var selectedStoryGroup by remember { mutableStateOf<PalStoryGroup?>(null) }
     var selectedCommentsPost by remember { mutableStateOf<PalPost?>(null) }
     var myPhotoURL by remember { mutableStateOf<String?>(null) }
-    var myDisplayName by remember { mutableStateOf("Moi") }
+    var myDisplayName by remember { mutableStateOf(tr(R.string.me)) }
     var storiesLoading by remember { mutableStateOf(false) }
     var storyBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var storyPhotoBase64 by remember { mutableStateOf<String?>(null) }
@@ -90,7 +92,7 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
                             BitmapFactory.decodeStream(it, null, bounds)
                         }
                         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-                            throw Exception("Image illisible.")
+                            throw Exception(tr(R.string.err_image_unreadable))
                         }
                         var sampleSize = 1
                         while (
@@ -104,7 +106,7 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
                         }
                         context.contentResolver.openInputStream(uri)?.use {
                             BitmapFactory.decodeStream(it, null, options)
-                        } ?: throw Exception("Impossible de lire cette image.")
+                        } ?: throw Exception(tr(R.string.err_image_read))
                     }
                     val encoded = withContext(Dispatchers.Default) {
                         compressPostPhoto(bitmap)
@@ -112,7 +114,7 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
                     storyBitmap = bitmap
                     storyPhotoBase64 = encoded
                 } catch (e: Exception) {
-                    storyError = e.message ?: "Impossible de charger cette image."
+                    storyError = e.message ?: tr(R.string.err_image_load)
                 } finally {
                     selectingStoryPhoto = false
                 }
@@ -130,11 +132,11 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
                 posts = result.posts
             } else {
                 error = result.message.ifBlank {
-                    "Impossible de charger les publications."
+                    tr(R.string.err_posts)
                 }
             }
         } catch (e: Exception) {
-            error = e.message ?: "Erreur de connexion au serveur."
+            error = e.message ?: tr(R.string.err_server_connection)
         }
 
         loading = false
@@ -152,7 +154,7 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
                 myPhotoURL = data?.optString("photoURL")
                     ?.takeIf { it.isNotBlank() && it != "null" }
                 val first = data?.optString("firstName").orEmpty()
-                myDisplayName = first.ifBlank { "Moi" }
+                myDisplayName = first.ifBlank { tr(R.string.me) }
             }
         } catch (_: Exception) {
             // Les publications restent accessibles même si les Stories échouent.
@@ -178,11 +180,11 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
             } else {
                 storyError = response.optString(
                     "message",
-                    "La publication de la Story a échoué."
+                    tr(R.string.err_story_failed)
                 )
             }
         } catch (e: Exception) {
-            storyError = e.message ?: "Erreur lors de la publication de la Story."
+            storyError = e.message ?: tr(R.string.err_story)
         } finally {
             creatingStory = false
         }
@@ -252,11 +254,11 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
                         .background(FeedCard)
                         .padding(12.dp)
                 ) {
-                    Text("Aperçu de ta story", color = Color.White)
+                    Text(tr(R.string.your_story_preview), color = Color.White)
                     Spacer(Modifier.height(10.dp))
                     Image(
                         bitmap = storyBitmap!!.asImageBitmap(),
-                        contentDescription = "Aperçu de la Story",
+                        contentDescription = tr(R.string.story_preview),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 260.dp)
@@ -278,7 +280,7 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
                             },
                             enabled = !creatingStory
                         ) {
-                            Text("Annuler", color = FeedMuted)
+                            Text(tr(R.string.cancel), color = FeedMuted)
                         }
                         Button(
                             onClick = { scope.launch { publishStory() } },
@@ -296,7 +298,7 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
                                     strokeWidth = 2.dp
                                 )
                             } else {
-                                Text("Publier la story", color = Color.White)
+                                Text(tr(R.string.publish_story), color = Color.White)
                             }
                         }
                     }
@@ -327,9 +329,9 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
             error != null -> {
                 item {
                     FeedMessage(
-                        title = "Chargement impossible",
+                        title = tr(R.string.load_failed),
                         message = error ?: "",
-                        action = "Réessayer",
+                        action = tr(R.string.retry),
                         onAction = {
                             scope.launch { loadFeed() }
                         }
@@ -340,9 +342,9 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
             posts.isEmpty() -> {
                 item {
                     FeedMessage(
-                        title = "Aucune publication",
-                        message = "Les nouvelles publications apparaîtront ici.",
-                        action = "Actualiser",
+                        title = tr(R.string.no_posts),
+                        message = tr(R.string.posts_appear),
+                        action = tr(R.string.refresh),
                         onAction = {
                             scope.launch { loadFeed() }
                         }
@@ -380,7 +382,7 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
                                         posts = updated
                                     }
                                 } catch (_: Exception) {
-                                    error = "Impossible d’envoyer ton J’aime."
+                                    error = tr(R.string.err_like)
                                 }
                             }
                         },
@@ -401,7 +403,7 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
                                         }
                                     }
                                 } catch (_: Exception) {
-                                    error = "Impossible de modifier ce favori."
+                                    error = tr(R.string.err_favorite)
                                 }
                             }
                         },
@@ -456,7 +458,7 @@ private fun StoryThumbnail(
     if (bitmap != null) {
         Image(
             bitmap = bitmap.asImageBitmap(),
-            contentDescription = "Photo de la story",
+            contentDescription = tr(R.string.story_photo),
             modifier = modifier,
             contentScale = ContentScale.Crop
         )
@@ -493,7 +495,7 @@ private fun StoryViewer(
         group.author.firstName,
         group.author.lastName
     ).filter { it.isNotBlank() }.joinToString(" ")
-        .ifBlank { group.author.username.ifBlank { "Utilisateur Pal" } }
+        .ifBlank { group.author.username.ifBlank { tr(R.string.pal_user) } }
 
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
@@ -509,13 +511,13 @@ private fun StoryViewer(
             if (bitmap != null) {
                 Image(
                     bitmap = bitmap.asImageBitmap(),
-                    contentDescription = "Story de $authorName",
+                    contentDescription = tr(R.string.story_of, authorName),
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
                 )
             } else {
                 Text(
-                    "Impossible de charger cette image.",
+                    tr(R.string.err_image_load),
                     color = Color.White,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -600,7 +602,7 @@ private fun StoryViewer(
                     onClick = { if (currentIndex > 0) currentIndex-- },
                     enabled = currentIndex > 0
                 ) {
-                    Text("Précédente", color = Color.White)
+                    Text(tr(R.string.previous), color = Color.White)
                 }
 
                 TextButton(
@@ -613,7 +615,7 @@ private fun StoryViewer(
                     }
                 ) {
                     Text(
-                        if (currentIndex < group.stories.lastIndex) "Suivante" else "Fermer",
+                        if (currentIndex < group.stories.lastIndex) tr(R.string.next) else tr(R.string.close),
                         color = FeedBlue
                     )
                 }
@@ -650,7 +652,7 @@ private fun RealPostCard(
         post.author.firstName,
         post.author.lastName
     ).filter { it.isNotBlank() }.joinToString(" ")
-        .ifBlank { post.author.username.ifBlank { "Utilisateur Pal" } }
+        .ifBlank { post.author.username.ifBlank { tr(R.string.pal_user) } }
 
     Column(
         modifier = Modifier
@@ -662,11 +664,11 @@ private fun RealPostCard(
 
         val postTimeLabel = when {
             post.createdAt <= 0L -> ""
-            postAgeMillis < 60_000L -> "à l’instant"
-            postAgeMillis < 3_600_000L -> "${postAgeMillis / 60_000L} min"
-            postAgeMillis < 86_400_000L -> "${postAgeMillis / 3_600_000L} h"
-            postAgeMillis < 604_800_000L -> "${postAgeMillis / 86_400_000L} j"
-            else -> "${postAgeMillis / 604_800_000L} sem"
+            postAgeMillis < 60_000L -> tr(R.string.just_now)
+            postAgeMillis < 3_600_000L -> tr(R.string.age_min, postAgeMillis / 60_000L)
+            postAgeMillis < 86_400_000L -> tr(R.string.age_h, postAgeMillis / 3_600_000L)
+            postAgeMillis < 604_800_000L -> tr(R.string.age_d, postAgeMillis / 86_400_000L)
+            else -> tr(R.string.age_w, postAgeMillis / 604_800_000L)
         }
 
         Row(verticalAlignment = Alignment.Top) {
@@ -736,8 +738,7 @@ private fun RealPostCard(
                                 translationError = null
                                 try {
                                     val targetLanguage =
-                                        AppCompatDelegate.getApplicationLocales()
-                                            .get(0)?.language ?: "en"
+                                        AppStrings.language
 
                                     val response = SocialRepository.translatePost(
                                         text = post.text,
@@ -758,12 +759,12 @@ private fun RealPostCard(
                                     } else {
                                         translationError = response.optString(
                                             "message",
-                                            "Impossible de traduire cette publication."
+                                            tr(R.string.err_translate)
                                         )
                                     }
                                 } catch (e: Exception) {
                                     translationError = e.message
-                                        ?: "Erreur de connexion pendant la traduction."
+                                        ?: tr(R.string.err_translate_net)
                                 } finally {
                                     translationLoading = false
                                 }
@@ -774,10 +775,10 @@ private fun RealPostCard(
                 ) {
                     Text(
                         text = when {
-                            translationLoading -> "Traduction..."
-                            showTranslation -> "Voir l’original"
-                            translatedText != null -> "Voir la traduction"
-                            else -> "Traduire"
+                            translationLoading -> tr(R.string.translating)
+                            showTranslation -> tr(R.string.see_original)
+                            translatedText != null -> tr(R.string.see_translation)
+                            else -> tr(R.string.translate)
                         },
                         color = FeedBlue,
                         style = MaterialTheme.typography.labelLarge
@@ -823,7 +824,7 @@ private fun RealPostCard(
                 Icon(
                     if (post.likedByMe) Icons.Default.Favorite
                     else Icons.Default.FavoriteBorder,
-                    contentDescription = "J’aime",
+                    contentDescription = tr(R.string.like),
                     tint = if (post.likedByMe) FeedBlue else FeedMuted
                 )
 
@@ -842,12 +843,12 @@ private fun RealPostCard(
                 Icon(
                     if (post.favoritedByMe) Icons.Default.Bookmark
                     else Icons.Default.BookmarkBorder,
-                    contentDescription = "Favoris",
+                    contentDescription = tr(R.string.favorites),
                     tint = if (post.favoritedByMe) FeedBlue else FeedMuted
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    "Favoris",
+                    tr(R.string.favorites),
                     color = if (post.favoritedByMe) FeedBlue else Color.White
                 )
             }
@@ -862,7 +863,7 @@ private fun RealPostCard(
             ) {
                 Icon(
                     Icons.Default.ChatBubbleOutline,
-                    contentDescription = "Commentaires",
+                    contentDescription = tr(R.string.comments),
                     tint = FeedMuted
                 )
 
@@ -882,22 +883,22 @@ private fun RealPostCard(
                         type = "text/plain"
                         putExtra(
                             Intent.EXTRA_TEXT,
-                            "Publication de @${post.author.username}\n\n${post.text}"
+                            tr(R.string.share_text, post.author.username, post.text)
                         )
                     }
                     context.startActivity(
-                        Intent.createChooser(shareIntent, "Partager la publication")
+                        Intent.createChooser(shareIntent, tr(R.string.share_post))
                     )
                 },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     Icons.Default.Share,
-                    contentDescription = "Partager",
+                    contentDescription = tr(R.string.share),
                     tint = FeedMuted
                 )
                 Spacer(Modifier.width(6.dp))
-                Text("Partager", color = Color.White)
+                Text(tr(R.string.share), color = Color.White)
             }
         }
 
@@ -962,7 +963,7 @@ private fun PostPhoto(photoData: String) {
     bitmap?.let {
         Image(
             bitmap = it.asImageBitmap(),
-            contentDescription = "Photo de la publication",
+            contentDescription = tr(R.string.post_photo),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 420.dp)
@@ -987,7 +988,7 @@ private fun compressPostPhoto(source: Bitmap): String {
         }
 
         if (width <= 160 || height <= 160) {
-            throw Exception("Cette image est trop volumineuse.")
+            throw Exception(tr(R.string.err_image_large))
         }
 
         width = (width * 0.8).toInt()

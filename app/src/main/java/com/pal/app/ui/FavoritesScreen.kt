@@ -1,5 +1,7 @@
 package com.pal.app.ui
 
+import com.pal.app.R
+import com.pal.app.tr
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.background
@@ -39,7 +41,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
         try {
             posts = SocialRepository.getFavorites()
         } catch (_: Exception) {
-            error = "Impossible de charger les favoris."
+            error = tr(R.string.err_favorites)
         } finally {
             loading = false
         }
@@ -60,13 +62,13 @@ fun FavoritesScreen(onBack: () -> Unit) {
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.Default.ArrowBack,
-                    contentDescription = "Retour",
+                    contentDescription = tr(R.string.back),
                     tint = Color.White
                 )
             }
             Spacer(Modifier.width(8.dp))
             Text(
-                "Mes favoris",
+                tr(R.string.my_favorites),
                 color = Color.White,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
@@ -99,7 +101,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
                         modifier = Modifier.size(42.dp)
                     )
                     Spacer(Modifier.height(12.dp))
-                    Text("Aucun favori pour le moment", color = FavoritesMuted)
+                    Text(tr(R.string.no_favorites), color = FavoritesMuted)
                 }
             }
 
@@ -141,7 +143,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
                                 Spacer(Modifier.height(12.dp))
                                 androidx.compose.foundation.Image(
                                     bitmap = it,
-                                    contentDescription = "Photo de la publication",
+                                    contentDescription = tr(R.string.post_photo),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(max = 320.dp)
@@ -170,7 +172,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                if (removingId == post.id) "Retrait en cours…" else "Retirer des favoris",
+                                if (removingId == post.id) tr(R.string.removing) else tr(R.string.remove_favorite),
                                 color = FavoritesBlue
                             )
                         }
@@ -186,7 +188,7 @@ fun FavoritesScreen(onBack: () -> Unit) {
             SocialRepository.toggleFavorite(id)
             posts = posts.filterNot { it.id == id }
         } catch (_: Exception) {
-            error = "Impossible de retirer ce favori."
+            error = tr(R.string.err_remove_favorite)
         } finally {
             removingId = null
         }

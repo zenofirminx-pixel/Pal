@@ -1,5 +1,9 @@
 package com.pal.app.ui
 
+import com.pal.app.AppStrings
+import com.pal.app.ui.components.AssistantInputBar
+import com.pal.app.R
+import com.pal.app.tr
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -56,7 +60,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
             listOf(
                 AiMessage(
                     false,
-                    "Bonjour ! Je suis Sora. Comment puis-je t'aider aujourd'hui ?"
+                    tr(R.string.sora_hello)
                 )
             )
         )
@@ -84,7 +88,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                     }
                     error = null
                 } catch (e: Exception) {
-                    error = e.message ?: "Impossible de lire cette image."
+                    error = e.message ?: tr(R.string.err_image_read)
                 }
             }
         }
@@ -101,17 +105,10 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                     }
                     error = null
                 } catch (e: Exception) {
-                    error = e.message ?: "Impossible de lire ce document."
+                    error = e.message ?: tr(R.string.err_doc_read)
                 }
             }
         }
-    }
-
-    val selectedLanguage = remember(context) {
-        context.getSharedPreferences(
-            "pal_language_settings",
-            android.content.Context.MODE_PRIVATE
-        ).getString("language_tag", "en") ?: "en"
     }
 
     LaunchedEffect(Unit) {
@@ -128,7 +125,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
             }
         } catch (e: Exception) {
             error = e.message
-                ?: "Impossible de récupérer les anciennes conversations."
+                ?: tr(R.string.err_history)
         } finally {
             loadingHistory = false
         }
@@ -150,7 +147,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.Default.ArrowBack,
-                    contentDescription = "Retour",
+                    contentDescription = tr(R.string.back),
                     tint = Color.White
                 )
             }
@@ -177,7 +174,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                 )
 
                 Text(
-                    "Assistant intelligent",
+                    tr(R.string.smart_assistant),
                     color = AiBlue,
                     style = MaterialTheme.typography.labelMedium
                 )
@@ -255,7 +252,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
             if (loadingHistory) {
                 item {
                     Text(
-                        "Récupération de la conversation...",
+                        tr(R.string.loading_history),
                         color = AiBlue,
                         modifier = Modifier.padding(8.dp)
                     )
@@ -265,7 +262,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
             if (sending) {
                 item {
                     Text(
-                        "Sora réfléchit...",
+                        tr(R.string.sora_thinking),
                         color = AiBlue,
                         modifier = Modifier.padding(8.dp)
                     )
@@ -281,11 +278,90 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
             )
         }
 
+        AssistantInputBar(
+            value = input,
+            onValueChange = { input = it },
+            placeholder = tr(R.string.ask_sora),
+            sendDescription = tr(R.string.send),
+            canSend = !loadingHistory && (input.isNotBlank() || selectedAttachment != null),
+            busy = sending,
+            onSend = send@{
+                if (sending) return@send
+                    val attachment = selectedAttachment
+                    val message = input.trim().ifBlank {
+                        attachment?.let { tr(R.string.analyze_file, it.name) }.orEmpty()
+                    }
+
+                    if (message.isNotBlank()) {
+                        val displayMessage = input.trim()
+
+                        messages = messages + AiMessage(
+                            fromUser = true,
+                            text = displayMessage,
+                            attachment = attachment
+                        )
+                        input = ""
+                        selectedAttachment = null
+                        error = null
+                        sending = true
+
+                        scope.launch {
+                            try {
+                                val reply = AssistantRepository.sendMessage(
+                                    message,
+                                    AppStrings.language,
+                                    attachment
+                                )
+
+                                messages = messages + AiMessage(false, reply)
+                            } catch (e: Exception) {
+                                error = e.message ?: tr(R.string.err_generic)
+                                // Give the draft back so nothing is lost.
+                                messages = messages.dropLast(1)
+                                if (input.isBlank()) input = displayMessage
+                                if (selectedAttachment == null) selectedAttachment = attachment
+                            } finally {
+                                sending = false
+                            }
+                        }
+                    }
+                            },
+            attachDescription = tr(R.string.add_attachment),
+            attachEnabled = !sending && !loadingHistory,
+            onAttach = { attachmentMenuExpanded = true },
+            attachMenu = {
+                DropdownMenu(
+                    expanded = attachmentMenuExpanded,
+                    onDismissRequest = { attachmentMenuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(tr(R.string.image)) },
+                        onClick = {
+                            attachmentMenuExpanded = false
+                            imagePicker.launch("image/*")
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(tr(R.string.document_label)) },
+                        onClick = {
+                            attachmentMenuExpanded = false
+                            documentPicker.launch(
+                                arrayOf(
+                                    "application/pdf",
+                                    "text/plain",
+                                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                )
+                            )
+                        }
+                    )
+                }
+            },
+            preview = {
         selectedAttachment?.let { attachment ->
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(AiCard)
+                    
                     .padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -308,132 +384,14 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                 ) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Retirer le fichier",
+                        contentDescription = tr(R.string.remove_file),
                         tint = Color.Gray
                     )
                 }
             }
         }
-
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .background(AiCard)
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box {
-                IconButton(
-                    enabled = !sending && !loadingHistory,
-                    onClick = { attachmentMenuExpanded = true }
-                ) {
-                    Icon(
-                        Icons.Default.AttachFile,
-                        contentDescription = "Ajouter une pièce jointe",
-                        tint = AiBlue
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = attachmentMenuExpanded,
-                    onDismissRequest = { attachmentMenuExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Image") },
-                        onClick = {
-                            attachmentMenuExpanded = false
-                            imagePicker.launch("image/*")
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Document") },
-                        onClick = {
-                            attachmentMenuExpanded = false
-                            documentPicker.launch(
-                                arrayOf(
-                                    "application/pdf",
-                                    "text/plain",
-                                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                                )
-                            )
-                        }
-                    )
-                }
             }
-
-            BasicTextField(
-                value = input,
-                onValueChange = { input = it },
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                    color = Color.White
-                ),
-                decorationBox = { innerTextField ->
-                    Box {
-                        if (input.isEmpty()) {
-                            Text(
-                                "Écris à Sora...",
-                                color = Color.Gray
-                            )
-                        }
-                        innerTextField()
-                    }
-                }
-            )
-
-            IconButton(
-                enabled = !sending &&
-                    !loadingHistory &&
-                    (input.isNotBlank() || selectedAttachment != null),
-                onClick = {
-                    val attachment = selectedAttachment
-                    val message = input.trim().ifBlank {
-                        attachment?.let { "Analyse ce fichier : ${it.name}" }.orEmpty()
-                    }
-
-                    if (message.isNotBlank()) {
-                        val displayMessage = input.trim()
-
-                        messages = messages + AiMessage(
-                            fromUser = true,
-                            text = displayMessage,
-                            attachment = attachment
-                        )
-                        input = ""
-                        selectedAttachment = null
-                        error = null
-                        sending = true
-
-                        scope.launch {
-                            try {
-                                val reply = AssistantRepository.sendMessage(
-                                    message,
-                                    selectedLanguage,
-                                    attachment
-                                )
-
-                                messages = messages + AiMessage(false, reply)
-                            } catch (e: Exception) {
-                                error = e.message ?: "Une erreur est survenue."
-                            } finally {
-                                sending = false
-                            }
-                        }
-                    }
-                }
-            ) {
-                Icon(
-                    Icons.Default.Send,
-                    contentDescription = "Envoyer",
-                    tint = AiBlue
-                )
-            }
-        }
+        )
     }
 }
 
@@ -471,7 +429,7 @@ private fun AiAttachmentPreview(attachment: AiAttachment) {
             ) {
                 Icon(
                     Icons.Default.AttachFile,
-                    contentDescription = "Document",
+                    contentDescription = tr(R.string.document_label),
                     tint = AiBlue,
                     modifier = Modifier.size(26.dp)
                 )
@@ -510,7 +468,7 @@ private fun readAiAttachment(
 
     if (isImage) {
         require(mime.startsWith("image/")) {
-            "Ce fichier n'est pas une image valide."
+            tr(R.string.err_not_image)
         }
 
         val bounds = BitmapFactory.Options().apply {
@@ -519,10 +477,10 @@ private fun readAiAttachment(
 
         resolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, bounds)
-        } ?: throw IllegalStateException("Impossible de lire l'image.")
+        } ?: throw IllegalStateException(tr(R.string.err_read_img))
 
         require(bounds.outWidth > 0 && bounds.outHeight > 0) {
-            "Image invalide."
+            tr(R.string.err_invalid_image)
         }
 
         var sample = 1
@@ -538,7 +496,7 @@ private fun readAiAttachment(
 
         val bitmap = resolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, options)
-        } ?: throw IllegalStateException("Impossible de décoder l'image.")
+        } ?: throw IllegalStateException(tr(R.string.err_decode))
 
         try {
             val output = ByteArrayOutputStream()
@@ -553,7 +511,7 @@ private fun readAiAttachment(
             val bytes = output.toByteArray()
 
             require(bytes.size <= 1_500_000) {
-                "Cette image est trop volumineuse après compression."
+                tr(R.string.err_large_after)
             }
 
             return AiAttachment(
@@ -574,7 +532,7 @@ private fun readAiAttachment(
     )
 
     require(supported) {
-        "Format non accepté. Choisis un PDF, TXT ou DOCX."
+        tr(R.string.err_format)
     }
 
     val bytes = resolver.openInputStream(uri)?.use { input ->
@@ -587,16 +545,16 @@ private fun readAiAttachment(
         while (input.read(buffer).also { count = it } != -1) {
             total += count
             require(total <= maxSize) {
-                "Le document dépasse la limite de 3 Mo."
+                tr(R.string.err_doc_size)
             }
             output.write(buffer, 0, count)
         }
 
         output.toByteArray()
-    } ?: throw IllegalStateException("Impossible de lire le document.")
+    } ?: throw IllegalStateException(tr(R.string.err_read_doc))
 
     require(bytes.isNotEmpty()) {
-        "Ce document est vide."
+        tr(R.string.err_empty_doc)
     }
 
     return AiAttachment(

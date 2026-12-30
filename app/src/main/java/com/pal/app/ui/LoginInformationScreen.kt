@@ -1,5 +1,7 @@
 package com.pal.app.ui
 
+import com.pal.app.R
+import com.pal.app.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,13 +28,13 @@ fun LoginInformationScreen(onBack: () -> Unit) {
         horizontalAlignment = Alignment.Start
     ) {
         TextButton(onClick = onBack) {
-            Text("← Retour à la connexion", color = PalInfoBlue)
+            Text(tr(R.string.back_login_arrow), color = PalInfoBlue)
         }
 
         Spacer(Modifier.height(24.dp))
 
         Text(
-            "Learn More About Login",
+            tr(R.string.learn_login_title),
             color = Color.White,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
@@ -41,7 +43,7 @@ fun LoginInformationScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(12.dp))
 
         Text(
-            "Tout ce qu'il faut savoir pour accéder à ton compte Pal.",
+            tr(R.string.learn_intro),
             color = Color(0xFF8C929D),
             style = MaterialTheme.typography.bodyLarge
         )
@@ -49,16 +51,16 @@ fun LoginInformationScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(28.dp))
 
         val sections = listOf(
-            "1. Connexion à ton compte" to
-                "Saisis l'adresse e-mail et le mot de passe associés à ton compte Pal pour te connecter.",
-            "2. Double authentification" to
-                "Si la double authentification est activée, Pal te demandera un code de vérification ou un code de récupération.",
-            "3. Vérification du compte" to
-                "Une vérification supplémentaire peut être nécessaire pour confirmer ton compte avant d'accéder à Pal.",
-            "4. Protection de ton compte" to
-                "Ne partage jamais ton mot de passe, tes codes de vérification ou tes codes de récupération.",
-            "5. Session de connexion" to
-                "Après une connexion réussie, une session sécurisée te permet d'utiliser les fonctionnalités de Pal."
+            tr(R.string.learn_1t) to
+                tr(R.string.learn_1b),
+            tr(R.string.learn_2t) to
+                tr(R.string.learn_2b),
+            tr(R.string.learn_3t) to
+                tr(R.string.learn_3b),
+            tr(R.string.learn_4t) to
+                tr(R.string.learn_4b),
+            tr(R.string.learn_5t) to
+                tr(R.string.learn_5b)
         )
 
         sections.forEach { (title, description) ->
@@ -87,7 +89,7 @@ fun LoginInformationScreen(onBack: () -> Unit) {
                 containerColor = PalInfoBlue
             )
         ) {
-            Text("Retour à la connexion")
+            Text(tr(R.string.back_login))
         }
     }
 }

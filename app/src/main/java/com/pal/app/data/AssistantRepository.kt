@@ -1,5 +1,7 @@
 package com.pal.app.data
 
+import com.pal.app.R
+import com.pal.app.tr
 import android.util.Base64
 import com.pal.app.network.ApiClient
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +53,7 @@ object AssistantRepository {
             throw IllegalStateException(
                 response.optString(
                     "message",
-                    "Impossible de contacter Pal AI."
+                    tr(R.string.err_ai)
                 )
             )
         }
@@ -61,7 +63,7 @@ object AssistantRepository {
 
         if (reply.isBlank()) {
             throw IllegalStateException(
-                "Le serveur n'a retourné aucune réponse."
+                tr(R.string.err_no_reply)
             )
         }
 
@@ -76,7 +78,7 @@ object AssistantRepository {
                 throw IllegalStateException(
                     response.optString(
                         "message",
-                        "Impossible de récupérer les conversations."
+                        tr(R.string.err_get_history)
                     )
                 )
             }

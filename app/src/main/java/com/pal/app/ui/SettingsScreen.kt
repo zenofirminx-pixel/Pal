@@ -1,5 +1,6 @@
 package com.pal.app.ui
 
+import com.pal.app.tr
 import com.pal.app.R
 
 import androidx.compose.foundation.background
@@ -53,45 +54,26 @@ fun SettingsScreen(
 ) {
     var profilePhotoURL by remember { mutableStateOf<String?>(null) }
 
-    val context = LocalContext.current
-    val languageTag = remember(context) {
-        context.getSharedPreferences("pal_language_settings", android.content.Context.MODE_PRIVATE)
-            .getString("language_tag", "en") ?: "en"
-    }
+    val translatedLabels = listOf(
+        tr(R.string.settings_title_x),
+        tr(R.string.sec_profile),
+        tr(R.string.lbl_picture),
+        tr(R.string.lbl_change_picture),
+        tr(R.string.lbl_edit_profile),
+        tr(R.string.lbl_personal),
+        tr(R.string.sec_security),
+        tr(R.string.lbl_2fa),
+        tr(R.string.lbl_protection),
+        tr(R.string.sec_favorites),
+        tr(R.string.lbl_favorites),
+        tr(R.string.lbl_saved),
+        tr(R.string.sec_language),
+        tr(R.string.language),
+        tr(R.string.lbl_app_language),
+        tr(R.string.logout),
+        tr(R.string.back_en)
+    )
 
-    val sourceLabels = remember {
-        listOf(
-            "Settings",
-            "PROFILE",
-            "Profile picture",
-            "Change your picture",
-            "Edit profile",
-            "Your personal information",
-            "SECURITY",
-            "Two-factor authentication",
-            "Manage your account protection",
-            "FAVORITES",
-            "My favorites",
-            "View your saved posts",
-            "LANGUAGE",
-            "Language",
-            "Choose your application language",
-            "Log out",
-            "Back"
-        )
-    }
-
-    var translatedLabels by remember {
-        mutableStateOf(sourceLabels)
-    }
-
-    LaunchedEffect(languageTag) {
-        translatedLabels = com.pal.app.data.UiTranslationRepository.translate(
-            context = context,
-            texts = sourceLabels,
-            targetLanguage = languageTag
-        )
-    }
 
 
     LaunchedEffect(Unit) {

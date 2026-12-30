@@ -1,5 +1,8 @@
 package com.pal.app.ui
 
+import com.pal.app.ui.components.ChatInputBar
+import com.pal.app.R
+import com.pal.app.tr
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.activity.compose.BackHandler
@@ -73,11 +76,11 @@ fun CommentsScreen(
             } else {
                 error = response.optString(
                     "message",
-                    "Impossible de charger les commentaires."
+                    tr(R.string.err_comments)
                 )
             }
         } catch (e: Exception) {
-            error = e.message ?: "Erreur de connexion."
+            error = e.message ?: tr(R.string.err_connection)
         } finally {
             loading = false
         }
@@ -112,20 +115,20 @@ fun CommentsScreen(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             Icons.Default.ArrowBack,
-                            contentDescription = "Retour",
+                            contentDescription = tr(R.string.back),
                             tint = Color.White
                         )
                     }
 
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "Commentaires",
+                            tr(R.string.comments),
                             color = Color.White,
                             fontSize = 19.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            "$commentCount commentaire${if (commentCount > 1) "s" else ""}",
+                            tr(R.string.comment_count, commentCount),
                             color = CommentsMuted,
                             fontSize = 12.sp
                         )
@@ -137,7 +140,7 @@ fun CommentsScreen(
                     ) {
                         Icon(
                             Icons.Default.Refresh,
-                            contentDescription = "Actualiser",
+                            contentDescription = tr(R.string.refresh),
                             tint = CommentsBlue
                         )
                     }
@@ -219,7 +222,7 @@ fun CommentsScreen(
                                     Spacer(Modifier.height(12.dp))
                                     androidx.compose.foundation.Image(
                                         bitmap = it.asImageBitmap(),
-                                        contentDescription = "Photo de la publication",
+                                        contentDescription = tr(R.string.post_photo),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(max = 320.dp)
@@ -232,7 +235,7 @@ fun CommentsScreen(
 
                     item {
                         Text(
-                            "Discussion",
+                            tr(R.string.discussion),
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp
@@ -271,7 +274,7 @@ fun CommentsScreen(
                                         }
                                     ) {
                                         Text(
-                                            "Réessayer",
+                                            tr(R.string.retry),
                                             color = CommentsBlue
                                         )
                                     }
@@ -288,12 +291,12 @@ fun CommentsScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        "Aucun commentaire pour le moment.",
+                                        tr(R.string.no_comments),
                                         color = CommentsMuted
                                     )
                                     Spacer(Modifier.height(5.dp))
                                     Text(
-                                        "Sois le premier à réagir à cette publication.",
+                                        tr(R.string.be_first),
                                         color = CommentsMuted,
                                         fontSize = 12.sp
                                     )
@@ -314,7 +317,7 @@ fun CommentsScreen(
                                     .filter { it.isNotBlank() }
                                     .joinToString(" ")
                                     .ifBlank {
-                                        username.ifBlank { "Utilisateur Pal" }
+                                        username.ifBlank { tr(R.string.pal_user) }
                                     }
 
                                 Row(
@@ -363,50 +366,19 @@ fun CommentsScreen(
 
                 HorizontalDivider(color = Color(0xFF252B35))
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(CommentsCard)
-                        .navigationBarsPadding()
-                        .imePadding()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    BasicTextField(
-                        value = commentText,
-                        onValueChange = {
-                            if (it.length <= 2000) commentText = it
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(CommentsBlack)
-                            .padding(horizontal = 16.dp, vertical = 13.dp),
-                        enabled = !sending,
-                        textStyle = androidx.compose.ui.text.TextStyle(
-                            color = Color.White,
-                            fontSize = 14.sp
-                        ),
-                        decorationBox = { innerTextField ->
-                            Box {
-                                if (commentText.isEmpty()) {
-                                    Text(
-                                        "Écrire un commentaire...",
-                                        color = CommentsMuted,
-                                        fontSize = 14.sp
-                                    )
-                                }
-                                innerTextField()
-                            }
-                        }
-                    )
-
-                    Spacer(Modifier.width(10.dp))
-
-                    IconButton(
-                        onClick = {
-                            scope.launch {
-                                sending = true
+                Box(Modifier.navigationBarsPadding().imePadding()) {
+                ChatInputBar(
+                    value = commentText,
+                    onValueChange = { if (it.length <= 2000) commentText = it },
+                    placeholder = tr(R.string.write_comment),
+                    sendDescription = tr(R.string.send),
+                    canSend = commentText.isNotBlank(),
+                    busy = sending,
+                    onSend = send@{
+                        if (sending) return@send
+                        sending = true
+                        scope.launch {
+                                
                                 error = null
 
                                 try {
@@ -423,41 +395,18 @@ fun CommentsScreen(
                                     } else {
                                         error = response.optString(
                                             "message",
-                                            "Impossible d'ajouter le commentaire."
+                                            tr(R.string.err_add_comment)
                                         )
                                     }
                                 } catch (e: Exception) {
                                     error = e.message
-                                        ?: "Erreur lors de l'envoi."
+                                        ?: tr(R.string.err_while_sending)
                                 } finally {
                                     sending = false
                                 }
                             }
-                        },
-                        enabled = commentText.isNotBlank() && !sending,
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (commentText.isNotBlank() && !sending)
-                                    CommentsBlue
-                                else Color(0xFF252B35)
-                            )
-                    ) {
-                        if (sending) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(19.dp),
-                                color = Color.White,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                Icons.Default.Send,
-                                contentDescription = "Envoyer",
-                                tint = Color.White
-                            )
-                        }
                     }
+                )
                 }
             }
         }

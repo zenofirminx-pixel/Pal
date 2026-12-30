@@ -1,5 +1,7 @@
 package com.pal.app.ui
 
+import com.pal.app.R
+import com.pal.app.tr
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.Image
@@ -37,7 +39,7 @@ fun ProfileAvatar(
     if (bitmap != null) {
         Image(
             bitmap = bitmap.asImageBitmap(),
-            contentDescription = "Photo de profil",
+            contentDescription = tr(R.string.profile_photo_title),
             modifier = modifier.clip(CircleShape),
             contentScale = ContentScale.Crop
         )

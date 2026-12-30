@@ -1,5 +1,7 @@
 package com.pal.app.ui
 
+import com.pal.app.R
+import com.pal.app.tr
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -72,11 +74,11 @@ fun AvatarEditScreen(onBack: () -> Unit) {
                     val bitmap = withContext(Dispatchers.IO) {
                         context.contentResolver.openInputStream(uri)?.use {
                             BitmapFactory.decodeStream(it)
-                        } ?: throw Exception("Impossible de lire cette image.")
+                        } ?: throw Exception(tr(R.string.err_image_read))
                     }
 
                     if (bitmap.width < 1 || bitmap.height < 1) {
-                        throw Exception("Image invalide.")
+                        throw Exception(tr(R.string.err_invalid_image))
                     }
 
                     val encoded = withContext(Dispatchers.Default) {
@@ -86,7 +88,7 @@ fun AvatarEditScreen(onBack: () -> Unit) {
                     selectedBitmap = bitmap
                     imageBase64 = encoded
                 } catch (e: Exception) {
-                    error = e.message ?: "Impossible de charger cette image."
+                    error = e.message ?: tr(R.string.err_image_load)
                 }
                 loading = false
             }
@@ -107,12 +109,12 @@ fun AvatarEditScreen(onBack: () -> Unit) {
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.Default.ArrowBack,
-                    contentDescription = "Retour",
+                    contentDescription = tr(R.string.back),
                     tint = Color.White
                 )
             }
             Text(
-                "Photo de profil",
+                tr(R.string.profile_photo_title),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleLarge
@@ -136,7 +138,7 @@ fun AvatarEditScreen(onBack: () -> Unit) {
                 if (selectedBitmap != null) {
                     Image(
                         bitmap = selectedBitmap!!.asImageBitmap(),
-                        contentDescription = "Aperçu de la photo",
+                        contentDescription = tr(R.string.photo_preview),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -159,7 +161,7 @@ fun AvatarEditScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(24.dp))
 
             Text(
-                "Choisissez votre photo de profil",
+                tr(R.string.choose_photo_title),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium
@@ -168,7 +170,7 @@ fun AvatarEditScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
 
             Text(
-                "Format WebP, taille maximale : 120 Ko.",
+                tr(R.string.webp_limit),
                 color = AvatarMuted
             )
 
@@ -182,7 +184,7 @@ fun AvatarEditScreen(onBack: () -> Unit) {
                     .height(52.dp),
                 shape = RoundedCornerShape(13.dp)
             ) {
-                Text("Choisir une photo", color = Color.White)
+                Text(tr(R.string.choose_photo), color = Color.White)
             }
 
             Spacer(Modifier.height(12.dp))
@@ -197,14 +199,14 @@ fun AvatarEditScreen(onBack: () -> Unit) {
                         try {
                             val result = ProfileRepository.uploadAvatar(encoded)
                             if (result.success) {
-                                message = "Photo de profil enregistrée."
+                                message = tr(R.string.photo_saved)
                             } else {
                                 error = result.message.ifBlank {
-                                    "Échec de l'enregistrement."
+                                    tr(R.string.err_save_failed)
                                 }
                             }
                         } catch (e: Exception) {
-                            error = e.message ?: "Erreur pendant l'envoi."
+                            error = e.message ?: tr(R.string.err_upload)
                         }
                         loading = false
                     }
@@ -218,7 +220,7 @@ fun AvatarEditScreen(onBack: () -> Unit) {
                 ),
                 shape = RoundedCornerShape(13.dp)
             ) {
-                Text("Enregistrer la photo", fontWeight = FontWeight.Bold)
+                Text(tr(R.string.save_photo), fontWeight = FontWeight.Bold)
             }
 
             if (loading) {
@@ -254,7 +256,7 @@ private fun compressAvatar(source: Bitmap): String {
         }
 
         if (width <= 160 || height <= 160) {
-            throw Exception("Cette image ne peut pas être compressée sous 120 Ko.")
+            throw Exception(tr(R.string.err_compress_avatar))
         }
 
         width = (width * 0.8).toInt()

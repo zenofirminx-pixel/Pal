@@ -1,5 +1,7 @@
 package com.pal.app.network
 
+import com.pal.app.R
+import com.pal.app.tr
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URI
@@ -132,7 +134,7 @@ object ApiClient {
             )
 
             if (status !in 200..299) {
-                throw IllegalStateException("Impossible de récupérer le CSRF : HTTP $status")
+                throw IllegalStateException(tr(R.string.err_csrf, status))
             }
 
             val text = connection.inputStream.bufferedReader().use {
@@ -143,7 +145,7 @@ object ApiClient {
             val token = response.optString("csrfToken")
 
             if (!response.optBoolean("success") || token.isBlank()) {
-                throw IllegalStateException("Réponse CSRF invalide")
+                throw IllegalStateException(tr(R.string.err_csrf_invalid))
             }
 
             SessionManager.saveCsrfToken(token)

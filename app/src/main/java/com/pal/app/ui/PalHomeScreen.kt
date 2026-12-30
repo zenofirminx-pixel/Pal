@@ -1,5 +1,9 @@
 package com.pal.app.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.pal.app.R
+import com.pal.app.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,10 +54,10 @@ private val Muted = Color(0xFF8C929D)
 
 @Composable
 fun PalHomeScreen(onLogout: () -> Unit = {}) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var liked by remember { mutableStateOf(false) }
-    var previousTab by remember { mutableIntStateOf(0) }
-    var settingsPage by remember { mutableStateOf<String?>(null) }
+    var previousTab by rememberSaveable { mutableIntStateOf(0) }
+    var settingsPage by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedPublicUserUid by remember { mutableStateOf<String?>(null) }
     var pendingChatUser by remember { mutableStateOf<JSONObject?>(null) }
     var isUserConversationOpen by remember { mutableStateOf(false) }
@@ -96,6 +100,18 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                 hasUnreadMessages = unreadMessages
             }
         } catch (_: Exception) {
+        }
+    }
+
+    BackHandler(
+        enabled = settingsPage != null || selectedPublicUserUid != null || selectedTab != 0
+    ) {
+        when {
+            settingsPage == "main" -> settingsPage = null
+            settingsPage != null -> settingsPage = "main"
+            selectedPublicUserUid != null -> selectedPublicUserUid = null
+            selectedTab == 4 -> selectedTab = previousTab
+            else -> selectedTab = 0
         }
     }
 
@@ -148,9 +164,9 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                     )
                     else -> SettingsPlaceholderScreen(
                         title = when (settingsPage) {
-                            "photo" -> "Photo de profil"
-                            "security" -> "Authentification à deux facteurs"
-                            else -> "Paramètres"
+                            "photo" -> tr(R.string.profile_photo_title)
+                            "security" -> tr(R.string.two_factor_title)
+                            else -> tr(R.string.settings)
                         },
                         onBack = { settingsPage = "main" }
                     )
@@ -227,7 +243,7 @@ fun PalHomeScreen(onLogout: () -> Unit = {}) {
                             ) {
                                 Icon(
                                     Icons.Default.Add,
-                                    contentDescription = "Créer une publication",
+                                    contentDescription = tr(R.string.create_publication),
                                     modifier = Modifier.size(34.dp)
                                 )
                             }
@@ -265,7 +281,7 @@ private fun SettingsPlaceholderScreen(
             .padding(20.dp)
     ) {
         Text(
-            "‹  Retour",
+            tr(R.string.back_chevron),
             color = PalBlue,
             modifier = Modifier
                 .clickable(onClick = onBack)
@@ -345,11 +361,11 @@ private fun BottomBar(
     onSelect: (Int) -> Unit
 ) {
     val items = listOf(
-        Triple(0, "Accueil", 0),
-        Triple(3, "Recherche", 1),
+        Triple(0, tr(R.string.home), 0),
+        Triple(3, tr(R.string.search), 1),
         Triple(4, "Pal AI", 2),
-        Triple(2, "Notifications", 3),
-        Triple(1, "Messages", 4)
+        Triple(2, tr(R.string.notifications), 3),
+        Triple(1, tr(R.string.messages), 4)
     )
 
     Column(

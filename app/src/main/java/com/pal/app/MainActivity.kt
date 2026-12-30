@@ -2,9 +2,10 @@ package com.pal.app
 
 import android.os.Bundle
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.background
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.core.view.WindowCompat
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -19,87 +20,65 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.pal.app.data.AuthRepository
-import com.pal.app.data.ProfileRepository
 import com.pal.app.network.SessionManager
 import com.pal.app.ui.LoginScreen
 import com.pal.app.ui.LoginInformationScreen
 import com.pal.app.ui.PalHomeScreen
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        AppStrings.context = this
         SessionManager.initialize(applicationContext)
-
-        if (AppCompatDelegate.getApplicationLocales().isEmpty) {
-            AppCompatDelegate.setApplicationLocales(
-                LocaleListCompat.forLanguageTags("en")
-            )
-        }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         setContent {
             PalTheme {
-                PalApp()
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black)
+                        .safeDrawingPadding()
+                ) {
+                    PalApp()
+                }
             }
         }
+    }
+
+    override fun onDestroy() {
+        if (AppStrings.context === this) AppStrings.context = null
+        super.onDestroy()
     }
 }
 
 @Composable
 private fun PalApp() {
-    var checkingSession by remember { mutableStateOf(true) }
-    var authenticated by remember { mutableStateOf(false) }
-    var showLoginInfo by remember { mutableStateOf(false) }
+    var checkingSession by rememberSaveable { mutableStateOf(true) }
+    var authenticated by rememberSaveable { mutableStateOf(false) }
+    var showLoginInfo by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    val languagePreferences = remember {
-        context.getSharedPreferences(
-            "pal_language_settings",
-            android.content.Context.MODE_PRIVATE
-        )
-    }
-
     LaunchedEffect(Unit) {
+        if (!checkingSession) return@LaunchedEffect
         if (SessionManager.hasSession()) {
             try {
                 val result = AuthRepository.currentUser()
-                authenticated = result.success && result.user != null
-
-                if (authenticated) {
-                    try {
-                        val profileResult = ProfileRepository.getProfile()
-                        val serverLanguage = profileResult.profile
-                            ?.optString("language")
-                            ?.takeIf { it.matches(Regex("^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$")) }
-
-                        if (profileResult.success && serverLanguage != null) {
-                            languagePreferences.edit()
-                                .putString("language_tag", serverLanguage)
-                                .apply()
-
-                            AppCompatDelegate.setApplicationLocales(
-                                LocaleListCompat.forLanguageTags(serverLanguage)
-                            )
-                        }
-                    } catch (_: Exception) {
-                        val cachedLanguage = languagePreferences
-                            .getString("language_tag", "en") ?: "en"
-
-                        AppCompatDelegate.setApplicationLocales(
-                            LocaleListCompat.forLanguageTags(cachedLanguage)
-                        )
-                    }
-                } else {
+                if (result.success && result.user != null) {
+                    authenticated = true
+                } else if (result.httpStatus == 401 || result.httpStatus == 403) {
                     SessionManager.clear()
+                } else {
+                    authenticated = true
                 }
             } catch (_: Exception) {
-                authenticated = false
-                SessionManager.clear()
+                // Offline or server unavailable: keep the saved session.
+                authenticated = true
             }
         }
-
         checkingSession = false
     }
 
@@ -150,29 +129,7 @@ private fun PalApp() {
 
         else -> {
             LoginScreen(
-                onAuthenticated = {
-                    authenticated = true
-                    scope.launch {
-                        try {
-                            val profileResult = ProfileRepository.getProfile()
-                            val serverLanguage = profileResult.profile
-                                ?.optString("language")
-                                ?.takeIf { it.matches(Regex("^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$")) }
-
-                            if (profileResult.success && serverLanguage != null) {
-                                languagePreferences.edit()
-                                    .putString("language_tag", serverLanguage)
-                                    .apply()
-
-                                AppCompatDelegate.setApplicationLocales(
-                                    LocaleListCompat.forLanguageTags(serverLanguage)
-                                )
-                            }
-                        } catch (_: Exception) {
-                            // Keep the locally saved language if the server is unavailable.
-                        }
-                    }
-                },
+                onAuthenticated = { authenticated = true },
                 onLearnMore = {
                     showLoginInfo = true
                 }

@@ -1,5 +1,7 @@
 package com.pal.app.data
 
+import com.pal.app.R
+import com.pal.app.tr
 import com.pal.app.network.ApiClient
 import com.pal.app.network.SessionManager
 import kotlinx.coroutines.Dispatchers
@@ -110,7 +112,7 @@ object AuthRepository {
         } catch (exception: Exception) {
             AuthResult(
                 success = false,
-                message = exception.message ?: "Erreur de déconnexion."
+                message = exception.message ?: tr(R.string.err_logout)
             )
         }
     }

@@ -1,5 +1,7 @@
 package com.pal.app.ui
 
+import com.pal.app.R
+import com.pal.app.tr
 import android.content.Context
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -64,13 +66,13 @@ fun SecurityScreen(onBack: () -> Unit) {
 
                 context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
                     it.write(json)
-                } ?: throw Exception("Impossible d'écrire le fichier.")
+                } ?: throw Exception(tr(R.string.err_write_file))
 
-                Toast.makeText(context, "Fichier JSON enregistré.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(R.string.json_saved), Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 Toast.makeText(
                     context,
-                    "Erreur d'enregistrement : ${e.message}",
+                    tr(R.string.err_save_detail, e.message),
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -89,11 +91,11 @@ fun SecurityScreen(onBack: () -> Unit) {
                 enabled = result.twoFactorEnabled
             } else {
                 error = result.message.ifBlank {
-                    "Impossible de vérifier la sécurité du compte."
+                    tr(R.string.err_security_check)
                 }
             }
         } catch (e: Exception) {
-            error = e.message ?: "Erreur de connexion."
+            error = e.message ?: tr(R.string.err_connection)
         }
         loading = false
     }
@@ -112,12 +114,12 @@ fun SecurityScreen(onBack: () -> Unit) {
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.Default.ArrowBack,
-                    contentDescription = "Retour",
+                    contentDescription = tr(R.string.back),
                     tint = Color.White
                 )
             }
             Text(
-                "Authentification à deux facteurs",
+                tr(R.string.two_factor_title),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleLarge
@@ -142,25 +144,25 @@ fun SecurityScreen(onBack: () -> Unit) {
             ) {
                 if (enabled == true) {
                     Text(
-                        "Protection activée",
+                        tr(R.string.protection_on),
                         color = SecurityBlue,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        "Ton compte utilise actuellement une authentification à deux facteurs.",
+                        tr(R.string.uses_2fa),
                         color = Color.White
                     )
 
                     SecurityField(
-                        label = "Mot de passe actuel",
+                        label = tr(R.string.current_password),
                         value = password,
                         onValueChange = { password = it },
                         password = true
                     )
 
                     SecurityField(
-                        label = "Code de l'application ou code de récupération",
+                        label = tr(R.string.app_or_recovery_code),
                         value = code,
                         onValueChange = { code = it }
                     )
@@ -168,7 +170,7 @@ fun SecurityScreen(onBack: () -> Unit) {
                     Button(
                         onClick = {
                             if (password.isBlank() || code.isBlank()) {
-                                error = "Saisis ton mot de passe et ton code."
+                                error = tr(R.string.err_password_code)
                                 return@Button
                             }
 
@@ -185,12 +187,12 @@ fun SecurityScreen(onBack: () -> Unit) {
                                         enabled = false
                                         password = ""
                                         code = ""
-                                        message = "La double authentification a été désactivée."
+                                        message = tr(R.string.tfa_disabled)
                                     } else {
                                         error = result.message
                                     }
                                 } catch (e: Exception) {
-                                    error = e.message ?: "Erreur de désactivation."
+                                    error = e.message ?: tr(R.string.err_disable)
                                 }
                                 processing = false
                             }
@@ -204,18 +206,18 @@ fun SecurityScreen(onBack: () -> Unit) {
                         ),
                         shape = RoundedCornerShape(13.dp)
                     ) {
-                        Text("Désactiver la 2FA")
+                        Text(tr(R.string.disable_2fa))
                     }
                 } else if (!qrCode.isNullOrBlank()) {
                     Text(
-                        "Configurer ton application",
+                        tr(R.string.setup_app),
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleLarge
                     )
 
                     Text(
-                        "Scanne ce QR code avec ton application d'authentification.",
+                        tr(R.string.scan_qr),
                         color = SecurityMuted
                     )
 
@@ -242,7 +244,7 @@ fun SecurityScreen(onBack: () -> Unit) {
                     if (qrBitmap != null) {
                         Image(
                             bitmap = qrBitmap.asImageBitmap(),
-                            contentDescription = "QR code de configuration 2FA",
+                            contentDescription = tr(R.string.qr_desc),
                             modifier = Modifier
                                 .size(220.dp)
                                 .align(Alignment.CenterHorizontally)
@@ -251,13 +253,13 @@ fun SecurityScreen(onBack: () -> Unit) {
                         )
                     } else {
                         Text(
-                            "Le QR code n'a pas pu être affiché. Utilise la clé manuelle.",
+                            tr(R.string.qr_failed),
                             color = Color(0xFFFF6B6B)
                         )
                     }
 
                     Text(
-                        "Clé de configuration manuelle",
+                        tr(R.string.manual_key),
                         color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
@@ -271,17 +273,17 @@ fun SecurityScreen(onBack: () -> Unit) {
                                 clipboard.setPrimaryClip(
                                     android.content.ClipData.newPlainText("Pal 2FA", manualKey)
                                 )
-                                Toast.makeText(context, "Clé copiée", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, tr(R.string.key_copied), Toast.LENGTH_SHORT).show()
                             }
                     )
 
                     Text(
-                        "Saisis le code à six chiffres généré par ton application.",
+                        tr(R.string.enter_six),
                         color = SecurityMuted
                     )
 
                     SecurityField(
-                        label = "Code à six chiffres",
+                        label = tr(R.string.six_digit),
                         value = code,
                         onValueChange = {
                             code = it.filter(Char::isDigit).take(6)
@@ -291,7 +293,7 @@ fun SecurityScreen(onBack: () -> Unit) {
                     Button(
                         onClick = {
                             if (!code.matches(Regex("\\d{6}"))) {
-                                error = "Le code doit contenir six chiffres."
+                                error = tr(R.string.err_six)
                                 return@Button
                             }
 
@@ -307,12 +309,12 @@ fun SecurityScreen(onBack: () -> Unit) {
                                         code = ""
                                         recoveryCodes = result.recoveryCodes
                                         message = result.message
-                                            .ifBlank { "La 2FA est activée." }
+                                            .ifBlank { tr(R.string.tfa_enabled) }
                                     } else {
                                         error = result.message
                                     }
                                 } catch (e: Exception) {
-                                    error = e.message ?: "Code de vérification incorrect."
+                                    error = e.message ?: tr(R.string.err_code)
                                 }
                                 processing = false
                             }
@@ -326,23 +328,23 @@ fun SecurityScreen(onBack: () -> Unit) {
                         ),
                         shape = RoundedCornerShape(13.dp)
                     ) {
-                        Text("Confirmer l'activation")
+                        Text(tr(R.string.confirm_activation))
                     }
                 } else if (enabled == false) {
                     Text(
-                        "Protection supplémentaire",
+                        tr(R.string.extra_protection),
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleLarge
                     )
 
                     Text(
-                        "Active la double authentification pour ajouter une vérification lors de la connexion.",
+                        tr(R.string.enable_hint),
                         color = SecurityMuted
                     )
 
                     SecurityField(
-                        label = "Mot de passe actuel",
+                        label = tr(R.string.current_password),
                         value = password,
                         onValueChange = { password = it },
                         password = true
@@ -351,7 +353,7 @@ fun SecurityScreen(onBack: () -> Unit) {
                     Button(
                         onClick = {
                             if (password.isBlank()) {
-                                error = "Saisis ton mot de passe actuel."
+                                error = tr(R.string.err_current_password)
                                 return@Button
                             }
 
@@ -367,14 +369,14 @@ fun SecurityScreen(onBack: () -> Unit) {
                                         password = ""
 
                                         if (qrCode.isBlank() || manualKey.isBlank()) {
-                                            error = "Le serveur n'a pas fourni les informations de configuration."
+                                            error = tr(R.string.err_no_setup)
                                             qrCode = ""
                                         }
                                     } else {
                                         error = result.message
                                     }
                                 } catch (e: Exception) {
-                                    error = e.message ?: "Impossible de préparer la 2FA."
+                                    error = e.message ?: tr(R.string.err_prepare)
                                 }
                                 processing = false
                             }
@@ -388,7 +390,7 @@ fun SecurityScreen(onBack: () -> Unit) {
                         ),
                         shape = RoundedCornerShape(13.dp)
                     ) {
-                        Text("Activer la 2FA")
+                        Text(tr(R.string.enable_2fa))
                     }
                 }
 
@@ -396,13 +398,13 @@ fun SecurityScreen(onBack: () -> Unit) {
                     HorizontalDivider(color = SecurityMuted)
 
                     Text(
-                        "Codes de récupération",
+                        tr(R.string.recovery_codes),
                         color = SecurityBlue,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        "Conserve ces codes dans un endroit sûr. Chacun ne peut être utilisé qu'une seule fois. Ils ne seront plus affichés après avoir quitté cet écran.",
+                        tr(R.string.recovery_warning),
                         color = Color.White
                     )
 
@@ -435,7 +437,7 @@ fun SecurityScreen(onBack: () -> Unit) {
 
                             Toast.makeText(
                                 context,
-                                "Tous les codes ont été copiés.",
+                                tr(R.string.codes_copied),
                                 Toast.LENGTH_SHORT
                             ).show()
                         },
@@ -444,7 +446,7 @@ fun SecurityScreen(onBack: () -> Unit) {
                             containerColor = SecurityBlue
                         )
                     ) {
-                        Text("Copier tous les codes")
+                        Text(tr(R.string.copy_codes))
                     }
 
                     OutlinedButton(
@@ -454,7 +456,7 @@ fun SecurityScreen(onBack: () -> Unit) {
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            "Télécharger les codes en JSON",
+                            tr(R.string.download_json),
                             color = Color.White
                         )
                     }

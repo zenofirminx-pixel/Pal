@@ -1,5 +1,7 @@
 package com.pal.app.ui
 
+import com.pal.app.R
+import com.pal.app.tr
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -61,7 +63,7 @@ fun CreatePostScreen(
 
     var postText by remember { mutableStateOf("") }
     var profilePhoto by remember { mutableStateOf<String?>(null) }
-    var displayName by remember { mutableStateOf("Moi") }
+    var displayName by remember { mutableStateOf(tr(R.string.me)) }
     var username by remember { mutableStateOf("") }
 
     var selectedBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -85,7 +87,7 @@ fun CreatePostScreen(
                 displayName = listOf(first, last)
                     .filter { it.isNotBlank() }
                     .joinToString(" ")
-                    .ifBlank { "Moi" }
+                    .ifBlank { tr(R.string.me) }
 
                 username = data?.optString("username")
                     ?.takeIf { it.isNotBlank() && it != "null" }
@@ -113,7 +115,7 @@ fun CreatePostScreen(
                         }
 
                         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-                            throw Exception("Image illisible.")
+                            throw Exception(tr(R.string.err_image_unreadable))
                         }
 
                         var sampleSize = 1
@@ -130,7 +132,7 @@ fun CreatePostScreen(
 
                         context.contentResolver.openInputStream(uri)?.use {
                             BitmapFactory.decodeStream(it, null, options)
-                        } ?: throw Exception("Impossible de lire cette image.")
+                        } ?: throw Exception(tr(R.string.err_image_read))
                     }
 
                     val encoded = withContext(Dispatchers.Default) {
@@ -140,7 +142,7 @@ fun CreatePostScreen(
                     selectedBitmap = bitmap
                     photoBase64 = encoded
                 } catch (e: Exception) {
-                    error = e.message ?: "Impossible de charger cette image."
+                    error = e.message ?: tr(R.string.err_image_load)
                 } finally {
                     selectingPhoto = false
                 }
@@ -174,13 +176,13 @@ fun CreatePostScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.Default.ArrowBack,
-                    contentDescription = "Retour",
+                    contentDescription = tr(R.string.back),
                     tint = Color.White
                 )
             }
 
             Text(
-                "Nouvelle publication",
+                tr(R.string.new_post),
                 color = Color.White,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
@@ -207,12 +209,12 @@ fun CreatePostScreen(
                             } else {
                                 error = response.optString(
                                     "message",
-                                    "La publication a échoué."
+                                    tr(R.string.err_post_failed)
                                 )
                             }
                         } catch (e: Exception) {
                             error = e.message
-                                ?: "Erreur lors de la publication."
+                                ?: tr(R.string.err_publishing)
                         } finally {
                             publishing = false
                         }
@@ -234,7 +236,7 @@ fun CreatePostScreen(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("Publier", fontWeight = FontWeight.Bold)
+                    Text(tr(R.string.publish), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -283,7 +285,7 @@ fun CreatePostScreen(
                     color = CreatePostCard
                 ) {
                     Text(
-                        "Public",
+                        tr(R.string.public_audience),
                         color = CreatePostMuted,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(
@@ -330,7 +332,7 @@ fun CreatePostScreen(
                         Box {
                             if (postText.isEmpty()) {
                                 Text(
-                                    "Quoi de neuf ?",
+                                    tr(R.string.whats_new),
                                     color = CreatePostMuted,
                                     fontSize = 19.sp
                                 )
@@ -360,7 +362,7 @@ fun CreatePostScreen(
                 ) {
                     Image(
                         bitmap = bitmap.asImageBitmap(),
-                        contentDescription = "Aperçu de la publication",
+                        contentDescription = tr(R.string.post_preview),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 380.dp)
@@ -385,7 +387,7 @@ fun CreatePostScreen(
                     ) {
                         Icon(
                             Icons.Default.Close,
-                            contentDescription = "Retirer la photo",
+                            contentDescription = tr(R.string.remove_photo),
                             tint = Color.White
                         )
                     }
@@ -412,7 +414,7 @@ fun CreatePostScreen(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        "Préparation de la photo...",
+                        tr(R.string.preparing_photo),
                         color = CreatePostMuted,
                         fontSize = 13.sp
                     )
@@ -440,7 +442,7 @@ fun CreatePostScreen(
                 PostToolbarButton(
                     onClick = { photoPicker.launch("image/*") },
                     enabled = !publishing && !selectingPhoto,
-                    contentDescription = "Ajouter une photo",
+                    contentDescription = tr(R.string.add_photo),
                     tint = CreatePostBlue
                 ) {
                     Icon(
@@ -455,7 +457,7 @@ fun CreatePostScreen(
                     PostToolbarButton(
                         onClick = { emojiMenuExpanded = true },
                         enabled = !publishing,
-                        contentDescription = "Ajouter un emoji",
+                        contentDescription = tr(R.string.add_emoji),
                         tint = Color.White
                     ) {
                         Icon(
@@ -488,7 +490,7 @@ fun CreatePostScreen(
                 PostToolbarButton(
                     onClick = { appendToPost("@") },
                     enabled = !publishing,
-                    contentDescription = "Mentionner quelqu'un",
+                    contentDescription = tr(R.string.mention),
                     tint = Color.White
                 ) {
                     Icon(
@@ -502,7 +504,7 @@ fun CreatePostScreen(
                 PostToolbarButton(
                     onClick = { appendToPost("#") },
                     enabled = !publishing,
-                    contentDescription = "Ajouter un hashtag",
+                    contentDescription = tr(R.string.add_hashtag),
                     tint = Color.White
                 ) {
                     Icon(
@@ -516,7 +518,7 @@ fun CreatePostScreen(
                 PostToolbarButton(
                     onClick = { appendToPost("📍 ") },
                     enabled = !publishing,
-                    contentDescription = "Ajouter une localisation",
+                    contentDescription = tr(R.string.add_location),
                     tint = CreatePostBlue
                 ) {
                     Icon(
@@ -568,7 +570,7 @@ private fun compressCreatePostPhoto(source: Bitmap): String {
         }
 
         if (width <= 160 || height <= 160) {
-            throw Exception("Cette image est trop volumineuse.")
+            throw Exception(tr(R.string.err_image_large))
         }
 
         width = (width * 0.8).toInt()

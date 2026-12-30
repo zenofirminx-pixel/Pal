@@ -1,5 +1,7 @@
 package com.pal.app.ui.components
 
+import com.pal.app.R
+import com.pal.app.tr
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -218,14 +220,14 @@ private fun AiCodeBlock(
                     copied = true
                     Toast.makeText(
                         context,
-                        "Code copié.",
+                        tr(R.string.code_copied),
                         Toast.LENGTH_SHORT
                     ).show()
                 },
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
             ) {
                 Text(
-                    if (copied) "Copié ✓" else "Copier",
+                    if (copied) tr(R.string.copied) else tr(R.string.copy),
                     color = if (copied) CodeGreen else Color.White,
                     fontSize = 13.sp
                 )
