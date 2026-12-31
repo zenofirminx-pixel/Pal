@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.noties.markwon.Markwon
+import io.noties.markwon.syntax.Prism4jSyntaxHighlight
 import io.noties.markwon.syntax.Prism4jThemeDarkula
 import io.noties.markwon.syntax.SyntaxHighlightPlugin
 import io.noties.markwon.ext.latex.JLatexMathPlugin
@@ -85,7 +86,7 @@ private data class MarkdownPart(
 
 private fun splitMarkdown(source: String): List<MarkdownPart> {
     val result = mutableListOf<MarkdownPart>()
-    val regex = Regex("(?s)```([\\w+#.-]*)\\s*\\n(.*?)```")
+    val regex = Regex("(?s)```([\\w+#.-]*)[^\\n]*\\n(.*?)(?:```|\\z)")
     var position = 0
 
     regex.findAll(source).forEach { match ->
@@ -113,6 +114,20 @@ private fun splitMarkdown(source: String): List<MarkdownPart> {
     if (result.isEmpty()) result.add(MarkdownPart(false, source))
     return result
 }
+
+private fun prismLanguage(language: String): String =
+    when (val name = language.lowercase()) {
+        "kt", "kts" -> "kotlin"
+        "js", "jsx", "ts", "tsx", "typescript" -> "javascript"
+        "py" -> "python"
+        "html", "xml", "svg" -> "markup"
+        "c++" -> "cpp"
+        "c#", "cs" -> "csharp"
+        "yml" -> "yaml"
+        "md" -> "markdown"
+        "gradle" -> "groovy"
+        else -> name
+    }
 
 @Composable
 fun AiMarkdownContent(
@@ -182,7 +197,16 @@ private fun AiCodeBlock(
     language: String
 ) {
     val context = LocalContext.current
-    var copied by remember { mutableStateOf(false) }
+    var copied by remember(code) { mutableStateOf(false) }
+    val highlighter = remember {
+        Prism4jSyntaxHighlight.create(
+            PalPrismProvider.create(),
+            Prism4jThemeDarkula.create()
+        )
+    }
+    val highlighted = remember(code, language) {
+        highlighter.highlight(prismLanguage(language), code)
+    }
 
     Column(
         modifier = Modifier
@@ -252,7 +276,7 @@ private fun AiCodeBlock(
                     }
                 },
                 update = { textView ->
-                    textView.text = code
+                    textView.text = highlighted
                 }
             )
         }

@@ -5,6 +5,7 @@ import com.pal.app.tr
 import android.util.Base64
 import com.pal.app.network.ApiClient
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -21,7 +22,8 @@ object AssistantRepository {
     suspend fun sendMessage(
         message: String,
         language: String,
-        attachment: AiAttachment? = null
+        attachment: AiAttachment? = null,
+        onPartial: (String) -> Unit = {}
     ): String = withContext(Dispatchers.IO) {
 
         val body = JSONObject()
@@ -43,7 +45,34 @@ object AssistantRepository {
             )
         }
 
-        val response = ApiClient.post("/api/assistant/chat", body)
+        val partial = StringBuilder()
+        var finalReply: String? = null
+
+        val response = ApiClient.postStream("/api/assistant/chat", body) { event ->
+            // Arrête la lecture si l'écran a été quitté.
+            coroutineContext.ensureActive()
+
+            if (event.has("error")) {
+                throw IllegalStateException(event.optString("error"))
+            }
+
+            val delta = event.optString("delta")
+            if (delta.isNotEmpty()) {
+                partial.append(delta)
+                onPartial(partial.toString())
+            }
+
+            if (event.optBoolean("done")) {
+                finalReply = event.optString("reply")
+                    .ifBlank { partial.toString() }
+            }
+        }
+
+        if (response == null) {
+            // Flux terminé sans "done" : la réponse est incomplète.
+            return@withContext finalReply?.takeIf { it.isNotBlank() }
+                ?: throw IllegalStateException(tr(R.string.err_no_reply))
+        }
 
         val data = response.optJSONObject("data")
             ?: response.optJSONObject("result")

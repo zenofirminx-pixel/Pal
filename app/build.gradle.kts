@@ -1,3 +1,5 @@
+import java.time.LocalDate
+import java.time.ZoneOffset
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -57,4 +59,32 @@ dependencies {
     implementation("io.noties.markwon:ext-tables:4.6.2")
     implementation("io.noties.markwon:linkify:4.6.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
+}
+
+// Version : 1.<année>.<numéro de build>
+val appYear = System.getenv("APP_YEAR")?.toIntOrNull()
+    ?: LocalDate.now(ZoneOffset.UTC).year
+val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+val keystorePath: String? = System.getenv("KEYSTORE_FILE")
+
+android {
+    defaultConfig {
+        versionCode = appYear * 10000 + buildNumber
+        versionName = "1.$appYear.$buildNumber"
+    }
+    if (keystorePath != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+        buildTypes {
+            getByName("release") {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
 }

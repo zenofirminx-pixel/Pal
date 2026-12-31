@@ -11,6 +11,7 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -69,6 +70,8 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
     var input by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var loadingHistory by remember { mutableStateOf(true) }
+    var streaming by remember { mutableStateOf("") }
+    var followReply by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
@@ -188,9 +191,22 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
             (if (loadingHistory) 1 else 0) +
             (if (sending) 1 else 0)
 
+        // Le défilement automatique s'arrête si l'utilisateur remonte.
+        val dragged by aiListState.interactionSource.collectIsDraggedAsState()
+        LaunchedEffect(dragged) {
+            followReply = !dragged && !aiListState.canScrollForward
+        }
+
         LaunchedEffect(messages.size, loadingHistory, sending) {
             if (aiLastItemIndex >= 0) {
                 aiListState.scrollToItem(aiLastItemIndex)
+            }
+        }
+
+        LaunchedEffect(streaming) {
+            if (streaming.isNotEmpty() && followReply) {
+                // Le grand décalage amène au bas de la bulle en cours.
+                aiListState.scrollToItem(aiLastItemIndex, Int.MAX_VALUE / 2)
             }
         }
 
@@ -261,11 +277,24 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
 
             if (sending) {
                 item {
-                    Text(
-                        tr(R.string.sora_thinking),
-                        color = AiBlue,
-                        modifier = Modifier.padding(8.dp)
-                    )
+                    if (streaming.isEmpty()) {
+                        Text(
+                            tr(R.string.sora_thinking),
+                            color = AiBlue,
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    } else {
+                        Surface(
+                            color = AiCard,
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.widthIn(max = 310.dp)
+                        ) {
+                            AiMarkdownContent(
+                                content = streaming,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -304,6 +333,8 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                         selectedAttachment = null
                         error = null
                         sending = true
+                        streaming = ""
+                        followReply = true
 
                         scope.launch {
                             try {
@@ -311,7 +342,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                                     message,
                                     AppStrings.language,
                                     attachment
-                                )
+                                ) { streaming = it }
 
                                 messages = messages + AiMessage(false, reply)
                             } catch (e: Exception) {
@@ -322,6 +353,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                                 if (selectedAttachment == null) selectedAttachment = attachment
                             } finally {
                                 sending = false
+                                streaming = ""
                             }
                         }
                     }

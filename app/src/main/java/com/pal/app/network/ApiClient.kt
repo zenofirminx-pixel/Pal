@@ -27,6 +27,86 @@ object ApiClient {
         return request("DELETE", path)
     }
 
+    /**
+     * POST en Server-Sent Events. Retourne null si la réponse a été diffusée,
+     * sinon la réponse JSON classique (erreur ou serveur sans streaming).
+     * Non synchronisé : un long flux ne doit pas bloquer les autres requêtes.
+     */
+    fun postStream(
+        path: String,
+        body: JSONObject,
+        retryCsrf: Boolean = true,
+        onEvent: (JSONObject) -> Unit
+    ): JSONObject? {
+        if (SessionManager.getCsrfToken() == null) fetchCsrfToken()
+
+        val connection = URL(
+            ApiConfig.BASE_URL.trimEnd('/') + "/" + path.trimStart('/')
+        ).openConnection() as HttpURLConnection
+
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = ApiConfig.CONNECT_TIMEOUT
+            connection.readTimeout = ApiConfig.STREAM_READ_TIMEOUT
+            connection.setRequestProperty("Accept", "text/event-stream")
+            // Évite que la compression retienne les morceaux.
+            connection.setRequestProperty("Accept-Encoding", "identity")
+            connection.setRequestProperty("Content-Type", "application/json")
+
+            SessionManager.getCookies(baseUri).forEach { (name, values) ->
+                if (values.isNotEmpty()) {
+                    connection.setRequestProperty(name, values.joinToString("; "))
+                }
+            }
+            SessionManager.getCsrfToken()?.let {
+                connection.setRequestProperty("X-CSRF-Token", it)
+            }
+
+            connection.doOutput = true
+            connection.outputStream.use {
+                it.write(body.toString().toByteArray(Charsets.UTF_8))
+            }
+
+            val status = connection.responseCode
+            SessionManager.saveCookies(baseUri, connection.headerFields)
+
+            val ok = status in 200..299
+            if (ok && connection.contentType?.startsWith("text/event-stream") == true) {
+                connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (!line.startsWith("data:")) continue
+                        val event = JSONObject(line.substring(5).trim())
+                        onEvent(event)
+                        if (event.optBoolean("done") || event.has("error")) break
+                    }
+                }
+                return null
+            }
+
+            val text = (if (ok) connection.inputStream else connection.errorStream)
+                ?.bufferedReader()?.use { it.readText() } ?: "{}"
+            val response = try {
+                JSONObject(text)
+            } catch (_: Exception) {
+                JSONObject().put("raw", text)
+            }
+
+            if (status == 403 &&
+                response.optString("code") == "CSRF_INVALID" &&
+                retryCsrf
+            ) {
+                fetchCsrfToken()
+                return postStream(path, body, false, onEvent)
+            }
+
+            response.put("httpStatus", status)
+            return response
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     @Synchronized
     private fun request(
         method: String,
