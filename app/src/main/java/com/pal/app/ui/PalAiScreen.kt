@@ -53,6 +53,22 @@ private data class AiMessage(
     val attachment: AiAttachment? = null
 )
 
+private val ATTACHMENT_MARKER = Regex("\\n?\\[Pièce jointe : ([^\\n]+)\\]\\s*$")
+
+private fun attachmentFromName(name: String): AiAttachment {
+    val mime = when (name.substringAfterLast('.', "").lowercase()) {
+        "jpg", "jpeg" -> "image/jpeg"
+        "png" -> "image/png"
+        "webp" -> "image/webp"
+        "pdf" -> "application/pdf"
+        "txt" -> "text/plain"
+        "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        else -> "application/octet-stream"
+    }
+    val type = if (mime.startsWith("image/")) "image" else "document"
+    return AiAttachment(name, mime, type, ByteArray(0))
+}
+
 @Composable
 fun PalAiScreen(onBack: () -> Unit = {}) {
 
@@ -120,10 +136,15 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
 
             if (history.isNotEmpty()) {
                 messages = history.map { (role, content, file) ->
+                    val fromUser = role == "user"
+                    // Sans métadonnées du serveur, on reconstruit la carte depuis la mention.
+                    val marker = if (fromUser) ATTACHMENT_MARKER.find(content) else null
                     AiMessage(
-                        fromUser = role == "user",
-                        text = if (file != null) content.substringBeforeLast("\n[Pièce jointe : ") else content,
-                        attachment = file
+                        fromUser = fromUser,
+                        text = if (file != null || marker != null) {
+                            content.substring(0, ATTACHMENT_MARKER.find(content)?.range?.first ?: content.length)
+                        } else content,
+                        attachment = file ?: marker?.let { attachmentFromName(it.groupValues[1]) }
                     )
                 }
                 // Les images arrivent après le texte, une par une.

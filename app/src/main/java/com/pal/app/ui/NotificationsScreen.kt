@@ -5,6 +5,8 @@ import com.pal.app.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +28,7 @@ import org.json.JSONObject
 private val NotificationBlue = Color(0xFF087BFF)
 private val NotificationCard = Color(0xFF0D1015)
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
     onOpenProfile: (String) -> Unit = {},
@@ -35,6 +38,8 @@ fun NotificationsScreen(
     val notifications = remember { mutableStateListOf<JSONObject>() }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    var refreshing by remember { mutableStateOf(false) }
 
     suspend fun loadNotifications() {
         loading = true
@@ -107,82 +112,97 @@ fun NotificationsScreen(
             }
         }
 
-        when {
-            loading && notifications.isEmpty() -> {
-                Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = NotificationBlue)
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = {
+                refreshing = true
+                scope.launch {
+                    try {
+                        loadNotifications()
+                    } finally {
+                        refreshing = false
+                    }
                 }
-            }
+            },
+            modifier = Modifier.fillMaxSize()
+        ) {
+            when {
+                loading && notifications.isEmpty() -> {
+                    Box(
+                        Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = NotificationBlue)
+                    }
+                }
 
-            error != null && notifications.isEmpty() -> {
-                EmptyNotificationState(
-                    message = error ?: tr(R.string.err_generic),
-                    action = { scope.launch { loadNotifications() } }
-                )
-            }
+                error != null && notifications.isEmpty() -> {
+                    EmptyNotificationState(
+                        message = error ?: tr(R.string.err_generic),
+                        action = { scope.launch { loadNotifications() } }
+                    )
+                }
 
-            notifications.isEmpty() -> {
-                EmptyNotificationState(
-                    message = tr(R.string.no_notifications),
-                    action = { scope.launch { loadNotifications() } }
-                )
-            }
+                notifications.isEmpty() -> {
+                    EmptyNotificationState(
+                        message = tr(R.string.no_notifications),
+                        action = { scope.launch { loadNotifications() } }
+                    )
+                }
 
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 20.dp)
-                ) {
-                    items(
-                        items = notifications,
-                        key = { it.optString("id") }
-                    ) { notification ->
-                        NotificationItem(
-                            notification = notification,
-                            onClick = {
-                                val id = notification.optString("id")
-                                val type = notification.optString("type")
-                                val actorUid = notification.optString("actorUid")
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(bottom = 20.dp)
+                    ) {
+                        items(
+                            items = notifications,
+                            key = { it.optString("id") }
+                        ) { notification ->
+                            NotificationItem(
+                                notification = notification,
+                                onClick = {
+                                    val id = notification.optString("id")
+                                    val type = notification.optString("type")
+                                    val actorUid = notification.optString("actorUid")
 
-                                if (type == "friend_request" && actorUid.isNotBlank()) {
-                                    onOpenProfile(actorUid)
-                                }
+                                    if (type == "friend_request" && actorUid.isNotBlank()) {
+                                        onOpenProfile(actorUid)
+                                    }
 
-                                if (id.isNotBlank() &&
-                                    !notification.optBoolean("read")
-                                ) {
-                                    scope.launch {
-                                        try {
-                                            val result =
-                                                SocialRepository.markNotificationRead(id)
+                                    if (id.isNotBlank() &&
+                                        !notification.optBoolean("read")
+                                    ) {
+                                        scope.launch {
+                                            try {
+                                                val result =
+                                                    SocialRepository.markNotificationRead(id)
 
-                                            if (result.optBoolean("success")) {
-                                                notification.put("read", true)
+                                                if (result.optBoolean("success")) {
+                                                    notification.put("read", true)
 
-                                                val unreadNotifications =
-                                                    notifications.any { !it.optBoolean("read") }
-                                                val unreadMessages =
-                                                    notifications.any {
-                                                        !it.optBoolean("read") &&
-                                                        it.optString("type") == "message"
-                                                    }
+                                                    val unreadNotifications =
+                                                        notifications.any { !it.optBoolean("read") }
+                                                    val unreadMessages =
+                                                        notifications.any {
+                                                            !it.optBoolean("read") &&
+                                                            it.optString("type") == "message"
+                                                        }
 
-                                                onUnreadChanged(
-                                                    unreadNotifications,
-                                                    unreadMessages
-                                                )
+                                                    onUnreadChanged(
+                                                        unreadNotifications,
+                                                        unreadMessages
+                                                    )
+                                                }
+                                            } catch (_: Exception) {
+                                                error = tr(R.string.err_notification)
                                             }
-                                        } catch (_: Exception) {
-                                            error = tr(R.string.err_notification)
                                         }
                                     }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
@@ -297,10 +317,15 @@ private fun EmptyNotificationState(
     action: () -> Unit
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.padding(vertical = 60.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Icon(
                 Icons.Default.NotificationsNone,
                 contentDescription = null,

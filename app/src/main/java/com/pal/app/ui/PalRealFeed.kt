@@ -201,11 +201,14 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = {
+            refreshing = true
             scope.launch {
-                refreshing = true
-                loadFeed(spinner = false)
-                loadStories()
-                refreshing = false
+                try {
+                    loadFeed(spinner = false)
+                    loadStories()
+                } finally {
+                    refreshing = false
+                }
             }
         },
         modifier = Modifier.fillMaxSize()

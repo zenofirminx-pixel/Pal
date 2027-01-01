@@ -4,6 +4,8 @@ import com.pal.app.R
 import com.pal.app.tr
 import android.util.Base64
 import com.pal.app.network.ApiClient
+import com.pal.app.network.ApiConfig
+import com.pal.app.network.SessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -101,9 +103,28 @@ object AssistantRepository {
     }
 
     suspend fun download(url: String): ByteArray = withContext(Dispatchers.IO) {
-        val connection = java.net.URL(url).openConnection()
+        // Les adresses relatives sont résolues par rapport au serveur de Pal.
+        val base = java.net.URI(ApiConfig.BASE_URL)
+        val target = base.resolve(url)
+        val connection = target.toURL().openConnection()
         connection.connectTimeout = 15000
         connection.readTimeout = 30000
+        // La session n'est envoyée qu'au serveur de Pal, jamais à un hébergeur externe.
+        if (target.scheme == base.scheme && target.authority == base.authority) {
+            SessionManager.getCookies(base).forEach { (name, values) ->
+                if (values.isNotEmpty()) {
+                    connection.setRequestProperty(name, values.joinToString("; "))
+                }
+            }
+        }
+        // Une redirection vers un autre hôte ne doit pas emporter la session.
+        val http = connection as? java.net.HttpURLConnection
+        http?.instanceFollowRedirects = false
+        if (http != null && http.responseCode in 300..399) {
+            val location = http.getHeaderField("Location")
+                ?: throw java.io.IOException("Redirection sans adresse")
+            return@withContext target.resolve(location).toURL().openStream().use { it.readBytes() }
+        }
         connection.getInputStream().use { it.readBytes() }
     }
 
