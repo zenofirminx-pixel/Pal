@@ -54,6 +54,7 @@ private val FeedBlue = Color(0xFF087BFF)
 private val FeedCard = Color(0xFF0D1015)
 private val FeedMuted = Color(0xFF8C929D)
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun PalRealFeedContent(refreshKey: Int = 0) {
     var posts by remember { mutableStateOf<List<PalPost>>(emptyList()) }
@@ -122,8 +123,8 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
         }
     }
 
-    suspend fun loadFeed() {
-        loading = true
+    suspend fun loadFeed(spinner: Boolean = true) {
+        loading = spinner
         error = null
 
         try {
@@ -195,6 +196,20 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
         loadStories()
     }
 
+    var refreshing by remember { mutableStateOf(false) }
+
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = {
+            scope.launch {
+                refreshing = true
+                loadFeed(spinner = false)
+                loadStories()
+                refreshing = false
+            }
+        },
+        modifier = Modifier.fillMaxSize()
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -412,6 +427,8 @@ fun PalRealFeedContent(refreshKey: Int = 0) {
                 }
             }
         }
+    }
+
     }
 
     selectedStoryGroup?.let { group ->

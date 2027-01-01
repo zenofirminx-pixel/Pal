@@ -525,9 +525,9 @@ private fun readAiAttachment(
             inJustDecodeBounds = true
         }
 
-        resolver.openInputStream(uri)?.use {
+        (resolver.openInputStream(uri) ?: throw IllegalStateException(tr(R.string.err_read_img))).use {
             BitmapFactory.decodeStream(it, null, bounds)
-        } ?: throw IllegalStateException(tr(R.string.err_read_img))
+        }
 
         require(bounds.outWidth > 0 && bounds.outHeight > 0) {
             tr(R.string.err_invalid_image)

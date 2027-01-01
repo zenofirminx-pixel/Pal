@@ -101,8 +101,9 @@ fun MessagesScreen(
         loading = false
     }
 
-    LaunchedEffect(Unit) {
-        loadConversations()
+    // Recharge aussi au retour d'une conversation.
+    LaunchedEffect(selectedUser == null) {
+        if (selectedUser == null) loadConversations()
     }
 
     LaunchedEffect(initialUser) {
@@ -260,6 +261,11 @@ fun MessagesScreen(
                                     color = MsgMuted,
                                     maxLines = 1
                                 )
+                            }
+
+                            if (conversation.optBoolean("unread")) {
+                                Spacer(Modifier.width(10.dp))
+                                Box(Modifier.size(11.dp).background(MsgBlue, CircleShape))
                             }
                         }
                     }
