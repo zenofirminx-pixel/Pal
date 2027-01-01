@@ -64,6 +64,7 @@ private val MsgBlue = Color(0xFF087BFF)
 private val MsgCard = Color(0xFF0D1015)
 private val MsgMuted = Color(0xFF8C929D)
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun MessagesScreen(
     onOpenPalAi: () -> Unit = {},
@@ -78,8 +79,10 @@ fun MessagesScreen(
 
     val scope = rememberCoroutineScope()
 
-    suspend fun loadConversations() {
-        loading = true
+    var refreshing by remember { mutableStateOf(false) }
+
+    suspend fun loadConversations(spinner: Boolean = true) {
+        loading = spinner
         error = null
         try {
             val response = SocialRepository.getConversations()
@@ -146,126 +149,141 @@ fun MessagesScreen(
                 }
             }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = {
+                    refreshing = true
+                    scope.launch {
+                        try {
+                            loadConversations(spinner = false)
+                        } finally {
+                            refreshing = false
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
             ) {
-                item {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(MsgCard)
-                            .clickable { onOpenPalAi() }
-                            .padding(15.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        androidx.compose.foundation.Image(
-                            painter = androidx.compose.ui.res.painterResource(
-                                com.pal.app.R.drawable.sora_logo
-                            ),
-                            contentDescription = "Sora",
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            modifier = Modifier
-                                .size(50.dp)
-                                .clip(CircleShape)
-                        )
-
-                        Spacer(Modifier.width(13.dp))
-
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                "Sora",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(Modifier.height(5.dp))
-                            Text(
-                                tr(R.string.your_assistant),
-                                color = MsgMuted,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-
-                when {
-                    loading -> item {
-                        Box(
-                            Modifier.fillMaxWidth().padding(25.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(color = MsgBlue)
-                        }
-                    }
-
-                    error != null -> item {
-                        MessageNotice(error ?: "", tr(R.string.retry)) {
-                            scope.launch { loadConversations() }
-                        }
-                    }
-
-                    conversations.isEmpty() -> item {
-                        MessageNotice(
-                            tr(R.string.no_conversations),
-                            tr(R.string.refresh)
-                        ) {
-                            scope.launch { loadConversations() }
-                        }
-                    }
-
-                    else -> items(
-                        conversations,
-                        key = { it.optString("id") }
-                    ) { conversation ->
-                        val user = conversation.optJSONObject("user")
-                            ?: JSONObject()
-
-                        val name = listOf(
-                            user.optString("firstName"),
-                            user.optString("lastName")
-                        ).filter { it.isNotBlank() }
-                            .joinToString(" ")
-                            .ifBlank {
-                                user.optString("username", tr(R.string.pal_user))
-                            }
-
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item {
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(MsgCard)
-                                .clickable { selectedUser = user }
+                                .clickable { onOpenPalAi() }
                                 .padding(15.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            ProfileAvatar(
-                                photoURL = user.optString("photoURL")
-                                    .takeIf { it.isNotBlank() },
-                                modifier = Modifier.size(50.dp),
-                                fallbackText = name
+                            androidx.compose.foundation.Image(
+                                painter = androidx.compose.ui.res.painterResource(
+                                    com.pal.app.R.drawable.sora_logo
+                                ),
+                                contentDescription = "Sora",
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .clip(CircleShape)
                             )
 
                             Spacer(Modifier.width(13.dp))
 
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    name,
+                                    "Sora",
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(Modifier.height(5.dp))
                                 Text(
-                                    conversation.optString("lastMessage"),
+                                    tr(R.string.your_assistant),
                                     color = MsgMuted,
                                     maxLines = 1
                                 )
                             }
+                        }
+                    }
 
-                            if (conversation.optBoolean("unread")) {
-                                Spacer(Modifier.width(10.dp))
-                                Box(Modifier.size(11.dp).background(MsgBlue, CircleShape))
+                    when {
+                        loading -> item {
+                            Box(
+                                Modifier.fillMaxWidth().padding(25.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = MsgBlue)
+                            }
+                        }
+
+                        error != null -> item {
+                            MessageNotice(error ?: "", tr(R.string.retry)) {
+                                scope.launch { loadConversations() }
+                            }
+                        }
+
+                        conversations.isEmpty() -> item {
+                            MessageNotice(
+                                tr(R.string.no_conversations),
+                                tr(R.string.refresh)
+                            ) {
+                                scope.launch { loadConversations() }
+                            }
+                        }
+
+                        else -> items(
+                            conversations,
+                            key = { it.optString("id") }
+                        ) { conversation ->
+                            val user = conversation.optJSONObject("user")
+                                ?: JSONObject()
+
+                            val name = listOf(
+                                user.optString("firstName"),
+                                user.optString("lastName")
+                            ).filter { it.isNotBlank() }
+                                .joinToString(" ")
+                                .ifBlank {
+                                    user.optString("username", tr(R.string.pal_user))
+                                }
+
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(MsgCard)
+                                    .clickable { selectedUser = user }
+                                    .padding(15.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                ProfileAvatar(
+                                    photoURL = user.optString("photoURL")
+                                        .takeIf { it.isNotBlank() },
+                                    modifier = Modifier.size(50.dp),
+                                    fallbackText = name
+                                )
+
+                                Spacer(Modifier.width(13.dp))
+
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        name,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(Modifier.height(5.dp))
+                                    Text(
+                                        conversation.optString("lastMessage"),
+                                        color = MsgMuted,
+                                        maxLines = 1
+                                    )
+                                }
+
+                                if (conversation.optBoolean("unread")) {
+                                    Spacer(Modifier.width(10.dp))
+                                    Box(Modifier.size(11.dp).background(MsgBlue, CircleShape))
+                                }
                             }
                         }
                     }

@@ -53,6 +53,39 @@ private data class AiMessage(
     val attachment: AiAttachment? = null
 )
 
+private val ATTACHMENT_MARKER = Regex("\\n?\\[Pièce jointe : ([^\\n]+)\\]\\s*$")
+
+// Le serveur ne rend pas toujours l'image : le téléphone en garde une copie.
+private fun sentImageFile(context: android.content.Context, name: String) =
+    java.io.File(java.io.File(context.filesDir, "sora_images"), java.io.File(name).name)
+
+private fun saveSentImage(context: android.content.Context, attachment: AiAttachment) {
+    runCatching {
+        val target = sentImageFile(context, attachment.name)
+        target.parentFile?.mkdirs()
+        target.writeBytes(attachment.bytes)
+    }
+}
+
+private fun readSentImage(context: android.content.Context, name: String): ByteArray? =
+    runCatching {
+        sentImageFile(context, name).takeIf { it.isFile }?.readBytes()
+    }.getOrNull()
+
+private fun attachmentFromName(name: String): AiAttachment {
+    val mime = when (name.substringAfterLast('.', "").lowercase()) {
+        "jpg", "jpeg" -> "image/jpeg"
+        "png" -> "image/png"
+        "webp" -> "image/webp"
+        "pdf" -> "application/pdf"
+        "txt" -> "text/plain"
+        "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        else -> "application/octet-stream"
+    }
+    val type = if (mime.startsWith("image/")) "image" else "document"
+    return AiAttachment(name, mime, type, ByteArray(0))
+}
+
 @Composable
 fun PalAiScreen(onBack: () -> Unit = {}) {
 
@@ -120,17 +153,32 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
 
             if (history.isNotEmpty()) {
                 messages = history.map { (role, content, file) ->
+                    val fromUser = role == "user"
+                    // Sans métadonnées du serveur, on reconstruit la carte depuis la mention.
+                    val marker = if (fromUser) ATTACHMENT_MARKER.find(content) else null
                     AiMessage(
-                        fromUser = role == "user",
-                        text = if (file != null) content.substringBeforeLast("\n[Pièce jointe : ") else content,
-                        attachment = file
+                        fromUser = fromUser,
+                        text = if (file != null || marker != null) {
+                            content.substring(0, ATTACHMENT_MARKER.find(content)?.range?.first ?: content.length)
+                        } else content,
+                        attachment = file ?: marker?.let { attachmentFromName(it.groupValues[1]) }
                     )
+                }
+                // D'abord les copies gardées sur le téléphone.
+                messages = withContext(Dispatchers.IO) {
+                    messages.map { message ->
+                        val file = message.attachment
+                        val saved = if (file?.type == "image") readSentImage(context, file.name) else null
+                        if (file != null && saved != null) {
+                            message.copy(attachment = file.copy(mimeType = "image/jpeg", bytes = saved))
+                        } else message
+                    }
                 }
                 // Les images arrivent après le texte, une par une.
                 scope.launch {
                     for (file in messages.mapNotNull { it.attachment }) {
                         val url = file.url ?: continue
-                        if (file.type != "image") continue
+                        if (file.type != "image" || file.bytes.isNotEmpty()) continue
                         runCatching { AssistantRepository.download(url) }.onSuccess { bytes ->
                             messages = messages.map {
                                 if (it.attachment?.url == url) it.copy(attachment = file.copy(bytes = bytes)) else it
@@ -355,6 +403,9 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                         followReply = true
 
                         scope.launch {
+                            if (attachment?.type == "image") {
+                                withContext(Dispatchers.IO) { saveSentImage(context, attachment) }
+                            }
                             try {
                                 val reply = AssistantRepository.sendMessage(
                                     message,
@@ -566,7 +617,7 @@ private fun readAiAttachment(
             }
 
             return AiAttachment(
-                name = name.substringBeforeLast(".", name) + ".jpg",
+                name = name.substringBeforeLast(".", name) + "_" + System.currentTimeMillis() + ".jpg",
                 mimeType = "image/jpeg",
                 type = "image",
                 bytes = bytes
