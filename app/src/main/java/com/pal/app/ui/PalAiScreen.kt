@@ -119,11 +119,24 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
             val history = AssistantRepository.getHistory()
 
             if (history.isNotEmpty()) {
-                messages = history.map { (role, content) ->
+                messages = history.map { (role, content, file) ->
                     AiMessage(
                         fromUser = role == "user",
-                        text = content
+                        text = if (file != null) content.substringBeforeLast("\n[Pièce jointe : ") else content,
+                        attachment = file
                     )
+                }
+                // Les images arrivent après le texte, une par une.
+                scope.launch {
+                    for (file in messages.mapNotNull { it.attachment }) {
+                        val url = file.url ?: continue
+                        if (file.type != "image") continue
+                        runCatching { AssistantRepository.download(url) }.onSuccess { bytes ->
+                            messages = messages.map {
+                                if (it.attachment?.url == url) it.copy(attachment = file.copy(bytes = bytes)) else it
+                            }
+                        }
+                    }
                 }
             }
         } catch (e: Exception) {
@@ -230,8 +243,11 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                     }
                 ) {
 
+                    val isImage = message.fromUser && message.attachment?.type == "image" &&
+                        message.attachment?.bytes?.isNotEmpty() == true
+
                     Surface(
-                        color = if (message.fromUser) {
+                        color = if (isImage) Color.Transparent else if (message.fromUser) {
                             AiBlue
                         } else {
                             AiCard
@@ -241,8 +257,9 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                     ) {
 
                         Column(
-                            Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            Modifier.padding(if (isImage) 0.dp else 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalAlignment = if (isImage) Alignment.End else Alignment.Start
                         ) {
                             message.attachment?.let { attachment ->
                                 AiAttachmentPreview(attachment)
@@ -252,7 +269,8 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
                                 if (message.fromUser) {
                                     Text(
                                         message.text,
-                                        color = Color.White
+                                        color = Color.White,
+                                        modifier = if (isImage) Modifier.background(AiBlue, RoundedCornerShape(18.dp)).padding(14.dp) else Modifier
                                     )
                                 } else {
                                     AiMarkdownContent(
@@ -429,7 +447,7 @@ fun PalAiScreen(onBack: () -> Unit = {}) {
 
 @Composable
 private fun AiAttachmentPreview(attachment: AiAttachment) {
-    if (attachment.type == "image") {
+    if (attachment.type == "image" && attachment.bytes.isNotEmpty()) {
         val bitmap = remember(attachment) {
             BitmapFactory.decodeByteArray(
                 attachment.bytes,
@@ -531,12 +549,13 @@ private fun readAiAttachment(
         } ?: throw IllegalStateException(tr(R.string.err_decode))
 
         try {
+            val upright = uprightOnWhite(context, uri, bitmap)
             val output = ByteArrayOutputStream()
             var quality = 85
 
             do {
                 output.reset()
-                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                upright.compress(Bitmap.CompressFormat.JPEG, quality, output)
                 quality -= 10
             } while (output.size() > 1_500_000 && quality >= 45)
 
@@ -595,4 +614,29 @@ private fun readAiAttachment(
         type = "document",
         bytes = bytes
     )
+}
+
+private fun uprightOnWhite(context: android.content.Context, uri: Uri, source: Bitmap): Bitmap {
+    val orientation = runCatching {
+        context.contentResolver.openInputStream(uri)?.use {
+            android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)
+        }
+    }.getOrNull() ?: 1
+    val matrix = android.graphics.Matrix()
+    when (orientation) {
+        2 -> matrix.setScale(-1f, 1f)
+        3 -> matrix.setRotate(180f)
+        4 -> matrix.setScale(1f, -1f)
+        5 -> { matrix.setRotate(90f); matrix.postScale(-1f, 1f) }
+        6 -> matrix.setRotate(90f)
+        7 -> { matrix.setRotate(270f); matrix.postScale(-1f, 1f) }
+        8 -> matrix.setRotate(270f)
+    }
+    val turned = Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
+    if (!turned.hasAlpha()) return turned
+    val result = Bitmap.createBitmap(turned.width, turned.height, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(result)
+    canvas.drawColor(android.graphics.Color.WHITE)
+    canvas.drawBitmap(turned, 0f, 0f, null)
+    return result
 }

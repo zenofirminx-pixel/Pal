@@ -14,7 +14,8 @@ data class AiAttachment(
     val name: String,
     val mimeType: String,
     val type: String,
-    val bytes: ByteArray
+    val bytes: ByteArray,
+    val url: String? = null
 )
 
 object AssistantRepository {
@@ -99,7 +100,14 @@ object AssistantRepository {
         reply
     }
 
-    suspend fun getHistory(): List<Pair<String, String>> =
+    suspend fun download(url: String): ByteArray = withContext(Dispatchers.IO) {
+        val connection = java.net.URL(url).openConnection()
+        connection.connectTimeout = 15000
+        connection.readTimeout = 30000
+        connection.getInputStream().use { it.readBytes() }
+    }
+
+    suspend fun getHistory(): List<Triple<String, String, AiAttachment?>> =
         withContext(Dispatchers.IO) {
             val response = ApiClient.get("/api/assistant/history")
 
@@ -128,7 +136,13 @@ object AssistantRepository {
                         (role == "user" || role == "assistant") &&
                         content.isNotBlank()
                     ) {
-                        add(role to content)
+                        val file = item.optJSONObject("attachment")?.let {
+                            AiAttachment(
+                                it.optString("name"), it.optString("mimeType"), it.optString("type"),
+                                ByteArray(0), it.optString("url").ifBlank { null }
+                            )
+                        }
+                        add(Triple(role, content, file))
                     }
                 }
             }
